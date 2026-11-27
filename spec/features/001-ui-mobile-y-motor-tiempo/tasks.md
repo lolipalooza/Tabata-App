@@ -28,6 +28,6 @@
 - [x] Ronda completa y paso a `Series: 2` al empezar el ejercicio 1/4 de la segunda ronda.
 - [x] Pausa/continuar en preparación, ejercicio y descanso.
 - [x] Reiniciar la fase desde preparación, ejercicio y descanso manteniendo fase y serie, tanto en marcha como en pausa.
-- [x] Sin scroll en 390×844 y 360×640; proporciones similares a `screenX.png`.
+- [x] Sin scroll en 390×844 y 360×640; proporciones similares a `spec/features/001-ui-mobile-y-motor-tiempo/screenX.png`.
 - [x] Usable en escritorio.
 - [x] Funciona desde `file://` sin red.

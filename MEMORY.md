@@ -4,8 +4,8 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 
 ## Estado actual
 - v1.3 en `src/tabata.html`: un único archivo autocontenido (HTML + CSS + JS inline) que se abre desde el móvil vía `file://`.
-- UI rediseñada según `screenX.png`: número grande, fase, serie y dos botones (play/pausa y reiniciar fase). Responsive en portrait y usable en escritorio.
-- Tipografía de la v1.2: cuenta atrás a `35vw`, etiquetas a `12vw` con `line-height: .65`, texto `Serie: M`, números de ejercicio/serie en `span.num` un 18% mayores, iconos a `3.85rem` máximo, botones redondeados y subidos (`38.5vh` desde abajo).
+- UI rediseñada según `spec/features/001-ui-mobile-y-motor-tiempo/screenX.png`: número grande, fase, serie y dos botones (play/pausa y reiniciar fase). Responsive en portrait y usable en escritorio.
+- Tipografía de la v1.2: cuenta atrás a `35vw`, etiquetas a `12vw` con `line-height: .65`, texto `Serie: M`, números de ejercicio/serie en `span.num` un 18% mayores, iconos a `3.85rem` máximo, botones redondeados y subidos (`28.5vh` desde abajo).
 - Bucle: preparación 10 s → 4 × (20 s ejercicio + 10 s descanso) → preparación de la siguiente ronda. Series ilimitadas.
 - `series` es la serie actual (1-based): se muestra `0` durante la preparación inicial, pasa a `1` al empezar el primer ejercicio 1/4 y solo incrementa al empezar el ejercicio 1/4 de una nueva ronda. `started` distingue iniciado de pausado.
 - Motor por `Date.now()` + `requestAnimationFrame`, con recuperación del tiempo real tras segundo plano. Pausa/continuar y reiniciar la fase actual funcionan sin recargar.
@@ -14,7 +14,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 ## Decisiones (y por qué)
 - Un solo HTML sin build ni dependencias: el uso real es descargarlo al teléfono y abrirlo con doble toque, sin servidor ni instalación.
 - Sin red (CDN, fuentes, `fetch`, módulos ES): todo debe funcionar offline y desde `file://`.
-- Estructura de la captura: número arriba y botones subidos con `margin-top: auto` + `margin-bottom: 38.5vh`; así se mantiene la proporción en móvil.
+- Estructura de la captura: número arriba y botones subidos con `margin-top: auto` + `margin-bottom: calc(28.5vh + env(safe-area-inset-bottom))`; así se mantiene la proporción en móvil.
 - Dos botones solo con icono (SVG inline) y `aria-label`: la captura no lleva texto y se gana área táctil.
 - El botón de reload reinicia **solo la fase actual** (contador completo), sin cambiar fase ni serie: es lo que se espera al corregir un descanso o repetir un ejercicio, no al empezar de cero. Para reiniciar el entrenamiento completo se recarga la página.
 - Los números de ejercicio y serie van en `span.num` (no en el texto plano) para poder darles más tamaño sin duplicar el DOM ni tocar la lógica.

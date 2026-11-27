@@ -17,7 +17,7 @@ _Referencia técnica que ningún plan de feature debe contradecir._
 - `MEMORY.md` — contexto vivo entre sesiones.
 - `spec/` — esta documentación SDD.
 - `spec_template/` — plantilla genérica de referencia; no se edita.
-- `screenX.png` — captura de referencia del diseño mobile; no forma parte de la app.
+- `spec/features/001-ui-mobile-y-motor-tiempo/screenX.png` — captura de referencia del diseño mobile; no forma parte de la app.
 
 ## Comandos
 
@@ -65,7 +65,7 @@ Invariantes:
 - Fondo morado `#9a42b1` en reposo/descanso/preparación; rojo `#d4186f` durante el ejercicio (`body.is-exercise`), con transición de 500 ms.
 - Texto blanco; cuenta atrás `clamp(4.5rem, min(35vw, 18vh), 9rem)` y etiquetas `clamp(1.5rem, min(12vw, 7vh), 3rem)` con `line-height: .65`.
 - El número del ejercicio (`N/4`) y el de la serie van en `span.num` con `font-size: 1.18em`; el texto visible de la serie es `Serie: M`.
-- Layout flex column a `100dvh`, sin scroll: número, fase y serie arriba; dos botones más arriba que en la v1 (`margin-top: auto` + `margin-bottom: 38.5vh`).
+- Layout flex column a `100dvh`, sin scroll: número, fase y serie arriba; dos botones más arriba que en la v1 (`margin-top: auto` + `margin-bottom: calc(28.5vh + env(safe-area-inset-bottom))`).
 - Botones con borde blanco de 2 px, esquinas redondeadas (`border-radius: .75rem`), iconos SVG inline que ocupan el 100% del botón con máximo `3.85rem` y área táctil cómoda.
 - Respetar `env(safe-area-inset-*)` en móviles con notch.
 

@@ -6,7 +6,7 @@ La v1 funciona, pero su interfaz es una columna centrada pensada para escritorio
 
 ## Objetivo
 
-Adaptar la interfaz a la estructura y proporciones de `screenX.png` para móvil portrait, manteniendo los colores actuales, y sustituir el motor de tiempo por uno basado en marcas de tiempo. Corregir de paso los errores anotados en `MEMORY.md`.
+Adaptar la interfaz a la estructura y proporciones de `spec/features/001-ui-mobile-y-motor-tiempo/screenX.png` para móvil portrait, manteniendo los colores actuales, y sustituir el motor de tiempo por uno basado en marcas de tiempo. Corregir de paso los errores anotados en `MEMORY.md`.
 
 > Nota: la feature **002** ajustó después los tamaños tipográficos, cambió el texto `Series` por `Serie` y añadió `span.num` para los números. La feature **003** cambió la semántica de la serie: se muestra `0` durante la preparación inicial y pasa a `1` al empezar el primer ejercicio 1/4. Esta spec describe el estado con el que se cerró 001.
 
@@ -15,7 +15,7 @@ Adaptar la interfaz a la estructura y proporciones de `screenX.png` para móvil 
 **Incluye:**
 
 - Nueva estructura visual: cuenta atrás grande, fase, serie y dos botones (iniciar/pausar y reiniciar).
-- Layout responsive para móvil portrait, con proporciones y tamaños de fuente inspirados en `screenX.png`; debe seguir funcionando en escritorio.
+- Layout responsive para móvil portrait, con proporciones y tamaños de fuente inspirados en `spec/features/001-ui-mobile-y-motor-tiempo/screenX.png`; debe seguir funcionando en escritorio.
 - Texto de ejercicio `Ejercicio N/4` y texto de serie `Series: M`.
 - La serie empieza en 1 al iniciar el entrenamiento y solo incrementa al empezar el ejercicio 1/4 de una nueva ronda, nunca durante la espera inicial.
 - Motor de tiempo por marcas de tiempo (`Date.now()`) con `requestAnimationFrame`, que corrige el tiempo real al volver del segundo plano.
@@ -54,6 +54,6 @@ Adaptar la interfaz a la estructura y proporciones de `screenX.png` para móvil 
 - [x] Reiniciar fase durante el descanso deja `Descanso` con 10 s y la misma serie; durante el ejercicio 2/4 de la serie 4 deja `Ejercicio 2/4`, `Series: 4` y 20 s.
 - [x] El texto de fase es correcto en cada ronda (incluida la preparación).
 - [x] Con la pestaña en segundo plano unos segundos, al volver el tiempo ha avanzado de acuerdo con el tiempo real.
-- [x] En 390×844 y 360×640 no aparece scroll y la jerarquía visual coincide con `screenX.png`.
+- [x] En 390×844 y 360×640 no aparece scroll y la jerarquía visual coincide con `spec/features/001-ui-mobile-y-motor-tiempo/screenX.png`.
 - [x] En escritorio la app sigue siendo usable y centrada.
 - [x] Sin peticiones de red, sin dependencias y funcionando desde `file://`.

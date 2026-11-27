@@ -96,7 +96,7 @@ Al terminar la fase 7 vuelve a la fase 0 (preparación) y el bucle se repite.
 - Fondo morado `#9a42b1` en reposo/descanso/preparación; clase `is-exercise` en `<body>` lo cambia a rojo `#d4186f` durante el ejercicio, con transición de 500 ms.
 - Texto blanco; cuenta atrás `clamp(4.5rem, min(35vw, 18vh), 9rem)` y etiquetas `clamp(1.5rem, min(12vw, 7vh), 3rem)` con `line-height: .65`.
 - El número del ejercicio (`N/4`) y el de la serie van en `span.num` con `font-size: 1.18em`, para que destaquen sobre la etiqueta sin cambiar el texto.
-- Layout flex column a `100dvh`: `.timer` arriba (número, fase, serie) y `.controls` más arriba que en la v1 (`margin-top: auto` + `margin-bottom: 38.5vh`), sin scroll.
+- Layout flex column a `100dvh`: `.timer` arriba (número, fase, serie) y `.controls` más arriba que en la v1 (`margin-top: auto` + `margin-bottom: calc(28.5vh + env(safe-area-inset-bottom))`), sin scroll.
 - Dos botones con borde blanco de 2 px, esquinas redondeadas (`border-radius: .75rem`) e iconos SVG inline que ocupan el 100% del botón con máximo `3.85rem`; `aria-label`/`title` cambian entre Iniciar, Pausar y Continuar, y el de reinicio dice "Reiniciar fase".
 - Respetar `env(safe-area-inset-*)` en móviles con notch.
 
