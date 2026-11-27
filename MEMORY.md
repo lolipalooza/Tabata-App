@@ -7,6 +7,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Bucle: preparación 10 s → 4 × (20 s ejercicio + 10 s descanso) → incrementa serie y repite. Series ilimitadas; el usuario decide cuándo parar.
 - Pausa/continuar con el mismo botón. No hay reinicio: para volver a 0 series hay que recargar.
 - Reloj por `setInterval` de 10 ms contando ticks. Sin sonido, vibración ni persistencia.
+- Documentación SDD en `spec/`: constitución completa (`mission`, `tech-stack`, `roadmap`) y aún sin features.
 
 ## Decisiones (y por qué)
 - Un solo HTML sin build ni dependencias: el uso real es descargarlo al teléfono y abrirlo con doble toque, sin servidor ni instalación.

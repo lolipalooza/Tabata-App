@@ -17,9 +17,11 @@ El bucle de entrenamiento es: preparación de 10 s → 20 s ejercicio 1/4 → 10
 
 ## Estructura del proyecto
 - `src/tabata.html` — la app completa: markup, estilos en `<style>` y lógica en `<script>` inline
-- `prompt.md` — brief original del proyecto (contexto y objetivos)
-- `AGENTS_SAMPLE.md` — ejemplo de `AGENTS.md` de otro proyecto, usado solo como referencia de formato; no forma parte de la app
 - `AGENTS.md` — este archivo: guía operativa del proyecto
+- `MEMORY.md` — memoria del proyecto entre sesiones (estado, decisiones, aprendizajes, próximos pasos)
+- `spec/` — documentación SDD: `constitution/` (misión, tech-stack, roadmap) y, cuando existan, `features/NNN-nombre/`
+- `spec_template/` — plantilla genérica de SDD usada como referencia; no se edita
+- `prompt.md` — brief original del proyecto (contexto y objetivos)
 
 ## Arquitectura
 
@@ -93,9 +95,25 @@ Pausa/continuar es el mismo botón: alterna `onTabata`; al pausar hace `clearInt
 - No inventes funcionalidades ni supuestos sobre el uso; si no está claro, pregunta.
 
 ## Flujo de trabajo
+- Trabajamos con **Spec Driven Development**: la spec va antes que el código. Para una feature nueva, primero `spec.md` → `plan.md` → `tasks.md` en `spec/features/NNN-nombre/`, y solo entonces se implementa (ver "Documentación").
 - Una tarea a la vez. Antes de un cambio no trivial (refactor del motor, nuevas fases, persistencia) propón un plan breve y espera mi OK.
 - Al terminar, dime qué cambiaste y cómo probarlo (abrir `src/tabata.html`, iniciar, comprobar fases, pausar/continuar y ver el incremento de serie).
 - Si no estás seguro al 80%, pregunta antes de implementar.
+
+## Documentación
+La documentación para hacer **Spec Driven Development (SDD)** vive en `spec/`. Empieza por `spec/README.md`, que explica la estructura y el flujo completo. En resumen:
+
+- `spec/constitution/` — las reglas estables del proyecto. **Léelas antes de tocar nada:**
+  - `mission.md` — qué construimos, para quién y qué no es.
+  - `tech-stack.md` — tecnologías, modelo de estado, convenciones, estilo visual y límites duros.
+  - `roadmap.md` — features hechas, siguiente y backlog de ideas.
+- `spec/features/NNN-nombre/` — una carpeta por feature (aún no hay ninguna), con `spec.md` (qué hace + criterios de aceptación), `plan.md` (cómo se implementa) y `tasks.md` (checklist).
+
+Cómo usarla:
+1. **Antes de implementar**, lee `spec/constitution/` y la `spec.md` de la feature afectada para no contradecirlas.
+2. **Para una feature nueva**, crea `spec/features/NNN-nombre/` (siguiente número libre) y escribe `spec.md` → `plan.md` → `tasks.md` antes de escribir código.
+3. **Al terminar**, marca las tareas en `tasks.md` y mueve la feature a "Hecho" en `roadmap.md`.
+4. La constitución manda: si una feature choca con `mission.md` o `tech-stack.md` (p. ej. pide un build o una dependencia), se replantea la feature, no la constitución.
 
 ## Backlog de ideas (no comprometido)
 Ideas para expandir funcionalidades, aún sin decidir ni priorizar:

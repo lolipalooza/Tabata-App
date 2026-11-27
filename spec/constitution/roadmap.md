@@ -1,0 +1,25 @@
+# Roadmap
+
+_Orden y estado de las features. Cada feature implementada apunta a su carpeta en `features/`._
+
+## Hecho ✅
+
+1. **v1 inicial (pre-SDD)** — cronómetro 10 s preparación / 4 × (20 s ejercicio + 10 s descanso), series ilimitadas y pausa/continuar. Sin carpeta de feature: se construyó antes de adoptar SDD.
+
+## Siguiente 🔜
+
+_Sin feature definida. Próximo paso: elegir la primera expansión y escribir su `spec.md`._
+
+## Backlog / ideas 💡
+
+_Sin comprometer ni ordenar del todo. Todas deben respetar `mission.md` y `tech-stack.md`._
+
+- **Duraciones configurables** — preparación, trabajo, descanso y número de ejercicios/series.
+- **Avisos sonoros y vibración** — señal en cada cambio de fase y cuenta atrás 3-2-1.
+- **Reiniciar y saltar fase** — control completo sin recargar la página.
+- **Presets y persistencia** — guardar configuraciones en `localStorage`, degradando si no está disponible.
+- **Mantener pantalla encendida** — Wake Lock API con fallback.
+- **Historial simple** — sesiones completadas (fecha, series, duración).
+- **Motor de tiempo por marcas de tiempo** — deuda técnica prioritaria: sustituir el conteo de ticks de `setInterval` por `Date.now()`/`performance.now()` antes de añadir features que dependan de precisión.
+
+> Cada feature nueva se crea como `features/NNN-nombre-feature/` con `spec.md`, `plan.md` y `tasks.md` antes de tocar código.
