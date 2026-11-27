@@ -8,6 +8,8 @@ La v1 funciona, pero su interfaz es una columna centrada pensada para escritorio
 
 Adaptar la interfaz a la estructura y proporciones de `screenX.png` para móvil portrait, manteniendo los colores actuales, y sustituir el motor de tiempo por uno basado en marcas de tiempo. Corregir de paso los errores anotados en `MEMORY.md`.
 
+> Nota: la feature **002** ajustó después los tamaños tipográficos, cambió el texto `Series` por `Serie` y añadió `span.num` para los números. La feature **003** cambió la semántica de la serie: se muestra `0` durante la preparación inicial y pasa a `1` al empezar el primer ejercicio 1/4. Esta spec describe el estado con el que se cerró 001.
+
 ## Alcance
 
 **Incluye:**

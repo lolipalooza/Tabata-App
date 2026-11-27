@@ -31,8 +31,8 @@ Estado global en `src/tabata.html`:
 
 - `PHASES` — lista declarativa de las 8 fases del bucle (`{ type, duration, exercise?, label? }`).
 - `phaseIndex` — índice de la fase actual en `PHASES`.
-- `series` — serie actual (1-based). Vale `0` antes de iniciar.
-- `firstRound` — `true` hasta entrar por primera vez en el ejercicio 1/4.
+- `series` — serie actual (1-based). Vale `0` antes de iniciar y durante la preparación inicial; pasa a `1` al entrar en el primer ejercicio 1/4.
+- `started` — `true` desde que se pulsa iniciar; distingue "sin iniciar" de "pausado", ya que durante la preparación la serie sigue en `0`.
 - `running` — si el cronómetro está corriendo.
 - `remainingMs` — milisegundos restantes de la fase actual.
 - `phaseEndsAt` — marca de tiempo absoluta (epoch ms) en la que termina la fase.
@@ -42,11 +42,11 @@ Bucle: 10 s preparación → 4 × (20 s ejercicio + 10 s descanso) → preparaci
 
 Invariantes:
 
-- `series` empieza en `1` al pulsar iniciar y solo incrementa al **entrar** en el ejercicio 1/4 de una nueva ronda; nunca durante la preparación ni el descanso.
+- `series` se mantiene en `0` durante la preparación inicial y pasa a `1` al **entrar** en el ejercicio 1/4 de la primera ronda; después solo incrementa al entrar en el ejercicio 1/4 de una nueva ronda, nunca durante la preparación ni el descanso.
 - Pausar no reinicia `phaseIndex`, `remainingMs` ni `series`.
 - La cuenta atrás nunca se pinta en negativo: se muestra `Math.ceil(remainingMs / 1000)`.
 - El reloj se calcula con `Date.now()`, no con ticks acumulados; si el navegador se retrasa, el bucle `while` avanza las fases necesarias para recuperar el tiempo real.
-- Reiniciar la fase devuelve `remainingMs` a la duración completa de la fase actual sin cambiar `phaseIndex`, `series`, `firstRound` ni `running`; si corre, reajusta `phaseEndsAt`. No existe reinicio completo del entrenamiento sin recargar la página.
+- Reiniciar la fase devuelve `remainingMs` a la duración completa de la fase actual sin cambiar `phaseIndex`, `series`, `started` ni `running`; si corre, reajusta `phaseEndsAt`. No existe reinicio completo del entrenamiento sin recargar la página.
 
 ## Convenciones
 
@@ -56,15 +56,17 @@ Invariantes:
 - Clases de estado en `<body>`: `is-exercise` (fondo rojo) e `is-running` (icono de pausa).
 - Una sola pantalla; evitar menús y estados ocultos.
 - Cachear referencias al DOM en `els` y no reescribir texto/atributos si no cambian (`setText`/`setAttr`).
+- Los números destacados de ejercicio/serie se actualizan en sus propios `span` (`.activity-num`, `.series-num`), sin recrear nodos en cada frame.
 - Comentarios en español, solo donde no baste el código.
 - Antes de un cambio no trivial, proponer plan y esperar OK.
 
 ## Estilo visual
 
 - Fondo morado `#9a42b1` en reposo/descanso/preparación; rojo `#d4186f` durante el ejercicio (`body.is-exercise`), con transición de 500 ms.
-- Texto blanco; cuenta atrás `clamp(4.5rem, min(26vw, 18vh), 9rem)` y etiquetas `clamp(1.5rem, min(9.5vw, 7vh), 3rem)`.
-- Layout flex column a `100dvh`, sin scroll: número, fase y serie arriba; dos botones a ~60-71% de la altura (`margin-top: auto` + `margin-bottom: 28.5vh`).
-- Botones cuadrados con borde blanco de 2 px, iconos SVG inline (play/pausa y reiniciar) y área táctil cómoda.
+- Texto blanco; cuenta atrás `clamp(4.5rem, min(35vw, 18vh), 9rem)` y etiquetas `clamp(1.5rem, min(12vw, 7vh), 3rem)` con `line-height: .65`.
+- El número del ejercicio (`N/4`) y el de la serie van en `span.num` con `font-size: 1.18em`; el texto visible de la serie es `Serie: M`.
+- Layout flex column a `100dvh`, sin scroll: número, fase y serie arriba; dos botones más arriba que en la v1 (`margin-top: auto` + `margin-bottom: 38.5vh`).
+- Botones con borde blanco de 2 px, esquinas redondeadas (`border-radius: .75rem`), iconos SVG inline que ocupan el 100% del botón con máximo `3.85rem` y área táctil cómoda.
 - Respetar `env(safe-area-inset-*)` en móviles con notch.
 
 ## Límites duros
@@ -74,7 +76,7 @@ Invariantes:
 - **Debe funcionar offline desde `file://`** en Android, iOS y escritorio.
 - **No cambiar paleta, estructura ni textos sin pedirlo.**
 - **No volver a basar el reloj en ticks de `setInterval`**: la fuente de verdad es `Date.now()` y el tiempo restante se deriva de ella.
-- **No romper la semántica de serie**: 1-based, arranca en 1 y solo incrementa al empezar el ejercicio 1/4 de una nueva ronda.
-- **El botón de reiniciar solo reinicia la fase actual**: no cambia de fase ni de serie; para volver a `Series: 0` se recarga la página.
+- **No romper la semántica de serie**: 1-based, se muestra `0` hasta el primer ejercicio, pasa a `1` al empezar el ejercicio 1/4 de la primera ronda y solo incrementa al empezar el ejercicio 1/4 de una nueva ronda.
+- **El botón de reiniciar solo reinicia la fase actual**: no cambia de fase ni de serie; para volver al estado de "sin iniciar" se recarga la página.
 - Si se añade persistencia, debe degradar con elegancia cuando `localStorage` no esté disponible.
 - Si el archivo se separa en varios, deben ser archivos locales con rutas relativas que sigan funcionando en `file://`.

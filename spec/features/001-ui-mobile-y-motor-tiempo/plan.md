@@ -4,6 +4,8 @@
 
 Reescribir `src/tabata.html` manteniendo un único archivo autocontenido. La lógica pasa de un `switch` con contador de ticks a una lista declarativa de fases y un motor basado en marcas de tiempo (`Date.now()`) con `requestAnimationFrame`. La UI pasa de un layout `table-cell` a un flex column con proporciones en `vh`/`vw` y `clamp()`, inspirado en `screenX.png`.
 
+> Nota: los valores de la sección **UI** se ajustaron en la feature **002** (tamaños, `Serie`, `span.num`, iconos, botones redondeados y `margin-bottom`). La feature **003** cambió la semántica de la serie (`0` en la preparación inicial, `1` al empezar el primer ejercicio) y sustituyó `firstRound` por `started`.
+
 ## Modelo de fases
 
 ```js
