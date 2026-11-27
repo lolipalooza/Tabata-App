@@ -1,0 +1,162 @@
+<!doctype html>
+<html>
+<head>
+	<meta charset="utf-8"/>
+	<title>My Tabata App</title>
+	<style type="text/css">
+	body.tabata-app{
+		background: #9a42b1;
+		padding: 0;
+		margin: 0;
+		-webkit-transition: all 500ms ease;
+		-moz-transition: all 500ms ease;
+		-ms-transition: all 500ms ease;
+		-o-transition: all 500ms ease;
+		transition: all 500ms ease;
+	}
+	#main {
+		color: #fff;
+		font-size: 1.6rem;
+		font-family: sans-serif;
+		display: table-cell;
+		text-align: center;
+		vertical-align: middle;
+		height: 100vh;
+		width: 100vw;
+	}
+	.timeout{
+		font-size: 4.5rem;
+	}
+	.activity {
+		font-style: italic;
+		font-size: 1.4rem;
+	}
+	#main>*{
+		margin-bottom: 10px
+	}
+	.btn{
+		background: none;
+		border: 2px solid #fff;
+		color: #fff;
+		font-size: 1.2rem;
+		padding: 5px 18px;
+		border-radius: 5px;
+		margin-top: 15px;
+	}
+	.btn:focus{
+		outline: none
+	}
+	.active {
+		background: #d4186f !important
+	}
+	</style>
+</head>
+<body class="tabata-app">
+	<div id="main">
+		<div class="timeout"></div>
+		<div class="activity"></div>
+		<div class="series"></div>
+		<button class="btn btn-primary btn-main">Iniciar Tabata</button>
+	</div>
+	<script type="text/javascript">
+	var main = document.getElementById('main')
+	var timeout = document.querySelector(".timeout")
+	var counter = 10, interval = 0, series = 0
+	var onTabata = false
+	var state = 0
+	
+	document.querySelector('.btn-main').addEventListener("click", tabataMainEvent)
+	
+	function tabataMainEvent() {
+		onTabata = !onTabata
+		if (onTabata) {
+			tabataInterval = setInterval(startTabata, 10)
+
+			if (state==0)
+				document.querySelector(".activity").innerText = "Preparaos!"
+			
+			document.querySelector(".series").innerText = "Series completadas: " + series
+			document.querySelector('.btn-main').innerText = "Pausar Tabata"
+		} else {
+			document.querySelector('.btn-main').innerText = "Iniciar Tabata";
+			clearInterval(tabataInterval);
+			document.querySelector('.btn-main').addEventListener("click", tabataMainEvent)
+		}
+	}
+	
+	function startTabata() {		
+		counter = interval++ % 100 == 0 ? counter - 1 : counter
+		switch (state) {
+			case 0:
+				if (counter == 0) {
+					document.querySelector(".activity").innerText = "En proceso: ejercicio 1"
+					document.querySelector("body").classList.add("active")
+					counter = 20
+					state = 1
+				}
+				break;
+			case 1:
+				if (counter == 0) {
+					document.querySelector(".activity").innerText = "Descanso..."
+					document.querySelector("body").classList.remove("active")
+					counter = 10
+					state = 2
+				}
+				break;
+			case 2:
+				if (counter == 0) {
+					document.querySelector(".activity").innerText = "En proceso: ejercicio 2"
+					document.querySelector("body").classList.add("active")
+					counter = 20
+					state = 3
+				}
+				break;
+			case 3:
+				if (counter == 0) {
+					document.querySelector(".activity").innerText = "Descanso..."
+					document.querySelector("body").classList.remove("active")
+					counter = 10
+					state = 4
+				}
+				break;
+			case 4:
+				if (counter == 0) {
+					document.querySelector(".activity").innerText = "En proceso: ejercicio 3"
+					document.querySelector("body").classList.add("active")
+					counter = 20
+					state = 5
+				}
+				break;
+			case 5:
+				if (counter == 0) {
+					document.querySelector(".activity").innerText = "Descanso..."
+					document.querySelector("body").classList.remove("active")
+					counter = 10
+					state = 6
+				}
+				break;
+			case 6:
+				if (counter == 0) {
+					document.querySelector(".activity").innerText = "En proceso: ejercicio 4"
+					document.querySelector("body").classList.add("active")
+					counter = 20
+					state = 7
+				}
+				break;
+			case 7:
+				if (counter == 0) {
+					document.querySelector(".activity").innerText = "Descanso..."
+					document.querySelector("body").classList.remove("active")
+					counter = 10
+					state = 0
+					series++
+					document.querySelector(".series").innerText = "Series completadas: " + series
+				}
+				break;
+		}
+		
+		timeout.innerText = counter
+	}
+	</script>
+</body>
+</html>
