@@ -10,7 +10,7 @@ Piezas principales:
 
 1. **Cronómetro** — cuenta atrás grande con fases de preparación, ejercicio y descanso.
 2. **Secuencia tábata** — preparación de 10 s, 4 × (20 s de ejercicio + 10 s de descanso), incremento de serie y repetición. Series ilimitadas.
-3. **Control** — un único botón para iniciar, pausar y continuar. El usuario decide cuándo parar.
+3. **Control** — un botón principal para iniciar, pausar y continuar, más un botón para reiniciar la fase actual (sin cambiar de fase ni de serie). El usuario decide cuándo parar.
 
 ## Para quién
 

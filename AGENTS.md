@@ -2,13 +2,13 @@
 
 Cronómetro compacto para entrenamientos tipo tábata, de uso personal. Es un único archivo HTML autocontenido (CSS y JS inline) que se abre directamente en el navegador del móvil o del escritorio, sin servidor ni instalación. El usuario descarga el archivo al teléfono y lo ejecuta desde ahí.
 
-El bucle de entrenamiento es: preparación de 10 s → 20 s ejercicio 1/4 → 10 s descanso → 20 s ejercicio 2/4 → 10 s descanso → 20 s ejercicio 3/4 → 10 s descanso → 20 s ejercicio 4/4 → 10 s descanso → se incrementa el contador de series y se repite. El usuario decide cuándo parar; no hay límite de series.
+El bucle de entrenamiento es: preparación de 10 s → 20 s ejercicio 1/4 → 10 s descanso → 20 s ejercicio 2/4 → 10 s descanso → 20 s ejercicio 3/4 → 10 s descanso → 20 s ejercicio 4/4 → 10 s descanso → preparación de la siguiente ronda. La serie empieza en 1 y se incrementa al empezar el ejercicio 1/4 de cada nueva ronda. El usuario decide cuándo parar; no hay límite de series.
 
 ## Stack
 - Lenguaje: HTML + CSS + JavaScript vanilla (sin TypeScript)
 - Framework / runtime: ninguno — no hay build, ni dependencias, ni framework, ni red
 - Base de datos: no aplica — el estado vive en variables globales en memoria (no hay persistencia)
-- Tests: no hay suite; la validación es manual, abriendo la app en el navegador y comprobando un ciclo completo, pausa/continuar y el contador de series
+- Tests: no hay suite; la validación es manual, abriendo la app en el navegador y comprobando un ciclo completo, pausa/continuar, reiniciar la fase actual y el contador de series
 
 ## Comandos
 - Abrir `src/tabata.html` en el navegador (doble clic o `file:///.../src/tabata.html`) — es la forma real de uso
@@ -19,85 +19,97 @@ El bucle de entrenamiento es: preparación de 10 s → 20 s ejercicio 1/4 → 10
 - `src/tabata.html` — la app completa: markup, estilos en `<style>` y lógica en `<script>` inline
 - `AGENTS.md` — este archivo: guía operativa del proyecto
 - `MEMORY.md` — memoria del proyecto entre sesiones (estado, decisiones, aprendizajes, próximos pasos)
-- `spec/` — documentación SDD: `constitution/` (misión, tech-stack, roadmap) y, cuando existan, `features/NNN-nombre/`
+- `spec/` — documentación SDD: `constitution/` (misión, tech-stack, roadmap) y `features/001-ui-mobile-y-motor-tiempo/`
 - `spec_template/` — plantilla genérica de SDD usada como referencia; no se edita
 - `prompt.md` — brief original del proyecto (contexto y objetivos)
 
 ## Arquitectura
 
-Todo ocurre en `src/tabata.html`. El DOM es mínimo: `#main` contiene `.timeout` (el número grande de la cuenta atrás), `.activity` (texto del estado), `.series` (series completadas) y `.btn-main` (Iniciar/Pausar).
+Todo ocurre en `src/tabata.html`. El DOM es mínimo: `#main` contiene `.timer` (`.timeout`, `.activity`, `.series`) y `.controls` (`.btn-toggle`, `.btn-restart`).
 
-La lógica es una máquina de estados con estas variables globales:
+La lógica es un motor de fases con estas variables:
 
-- `state` — fase actual del bucle (0–7)
-- `counter` — segundos restantes de la fase
-- `series` — series completadas
-- `onTabata` — si el cronómetro está corriendo
-- `interval` — contador de ticks de 10 ms (solo para decidir cuándo restar un segundo)
-- `tabataInterval` — id del `setInterval` (asignado como global implícito)
+- `PHASES` — lista declarativa de las 8 fases: `{ type, duration, exercise?, label? }`
+- `phaseIndex` — índice de la fase actual en `PHASES`
+- `series` — serie actual (1-based); `0` antes de iniciar
+- `firstRound` — `true` hasta entrar por primera vez en el ejercicio 1/4
+- `running` — si el cronómetro está corriendo
+- `remainingMs` — milisegundos restantes de la fase actual
+- `phaseEndsAt` — epoch ms en la que termina la fase
+- `rafId` — id del `requestAnimationFrame` en curso
 
 Tabla de fases:
 
-| `state` | Fase | Duración | Texto en `.activity` | Color del fondo |
+| `phaseIndex` | Fase | Duración | Texto en `.activity` | Fondo |
 |---|---|---|---|---|
-| 0 | Preparación | 10 s | "Preparaos!" | morado (normal) |
-| 1 | Ejercicio 1/4 | 20 s | "En proceso: ejercicio 1" | rojo (`body.active`) |
-| 2 | Descanso | 10 s | "Descanso..." | morado |
-| 3 | Ejercicio 2/4 | 20 s | "En proceso: ejercicio 2" | rojo |
-| 4 | Descanso | 10 s | "Descanso..." | morado |
-| 5 | Ejercicio 3/4 | 20 s | "En proceso: ejercicio 3" | rojo |
-| 6 | Descanso | 10 s | "Descanso..." | morado |
-| 7 | Ejercicio 4/4 | 20 s | "En proceso: ejercicio 4" | rojo |
+| 0 | Preparación | 10 s | "Preparaos!" | morado |
+| 1 | Ejercicio 1/4 | 20 s | "Ejercicio 1/4" | rojo (`is-exercise`) |
+| 2 | Descanso | 10 s | "Descanso" | morado |
+| 3 | Ejercicio 2/4 | 20 s | "Ejercicio 2/4" | rojo |
+| 4 | Descanso | 10 s | "Descanso" | morado |
+| 5 | Ejercicio 3/4 | 20 s | "Ejercicio 3/4" | rojo |
+| 6 | Descanso | 10 s | "Descanso" | morado |
+| 7 | Ejercicio 4/4 | 20 s | "Ejercicio 4/4" | rojo |
 
-Al terminar la fase 7: vuelve a descanso (10 s), incrementa `series`, actualiza `.series` y pasa a `state = 0` para repetir el bucle.
+Al terminar la fase 7 vuelve a la fase 0 (preparación) y el bucle se repite.
 
-Mecánica del reloj: `setInterval(startTabata, 10)` y `counter` se decrementa cuando `interval++ % 100 == 0` (cada 100 ticks ≈ 1 s). `startTabata()` hace el `switch` de fase, actualiza los textos/clases y pinta `timeout.innerText = counter`.
+**Serie:** `start()` pone `series = 1` y `firstRound = true`. Al entrar en la fase 1 (ejercicio 1/4), si es la primera ronda se limpia `firstRound`; si no, `series++`. Por eso la serie no cambia durante la preparación ni el descanso, y la segunda ronda muestra `Series: 2` al empezar su ejercicio 1/4.
 
-Pausa/continuar es el mismo botón: alterna `onTabata`; al pausar hace `clearInterval` y al continuar vuelve a crear el intervalo. **Pausar no reinicia** `counter`, `state` ni `series`.
+**Reloj:** `Date.now()` es la fuente de verdad. `phaseEndsAt` marca el fin de la fase y `remainingMs = phaseEndsAt - now()`. `tick()` corre en `requestAnimationFrame`; si `now >= phaseEndsAt`, avanza fases en un `while` arrastrando el exceso, de modo que al volver de segundo plano recupera el tiempo real. Se pinta `Math.ceil(remainingMs / 1000)`.
+
+**Pausa/continuar:** el mismo botón alterna `running`; al pausar guarda `remainingMs` y cancela el frame; al continuar fija `phaseEndsAt = now() + remainingMs`.
+
+**Reiniciar fase:** `restartPhase()` devuelve `remainingMs` a la duración completa de `PHASES[phaseIndex]` y, si está corriendo, fija `phaseEndsAt = now() + remainingMs`. No modifica `phaseIndex`, `series`, `firstRound` ni `running`: si estaba en pausa sigue en pausa; si corría, sigue corriendo. No hay reinicio completo del entrenamiento: para volver a `Series: 0` hay que recargar la página. Pausar/reiniciar fase no recargan la página.
 
 ## Comportamientos actuales que conviene conocer
 
-- El texto "Preparaos!" solo se escribe al pulsar Iniciar con `state == 0`. En las repeticiones del bucle la preparación de 10 s se muestra con el texto heredado ("Descanso...").
-- `.series` se actualiza al iniciar y al cerrar cada serie (fase 7), no en cada fase.
-- El "descanso" tras el ejercicio 4/4 y la "preparación" del siguiente bucle son dos cuentas de 10 s consecutivas, separadas solo por el incremento de serie.
-- No hay botón de reinicio: para volver a `series = 0` hay que recargar la página.
-- No hay avisos sonoros ni vibración.
+- Antes de iniciar: `10`, "Preparaos!", "Series: 0", fondo morado e icono de play.
+- Al iniciar: `Series: 1` durante la preparación; el ejercicio 1/4 mantiene `Series: 1`.
+- La serie solo incrementa al entrar en el ejercicio 1/4 de una ronda nueva; durante el descanso y la preparación previa sigue mostrando la serie anterior.
+- El botón de reiniciar fase deja la cuenta atrás en la duración completa de la fase actual sin cambiar de fase ni de serie; respeta si el cronómetro estaba corriendo o en pausa.
+- No hay avisos sonoros, vibración ni persistencia.
+- Si el navegador está en segundo plano mucho tiempo, al volver pueden haberse "saltado" fases (el reloj recupera el tiempo real); no hay aviso de ello.
 
 ## Deuda técnica conocida (relevante antes de expandir)
 
-- **Precisión del reloj**: contar ticks de 10 ms con `setInterval` deriva y, sobre todo, los navegadores móviles lo ralentizan (o lo pausan) al apagar pantalla o mandar la app a segundo plano; la cuenta atrás se vuelve inexacta. Para un cronómetro de entrenamiento lo correcto es calcular el tiempo con marcas de tiempo (`Date.now()` / `performance.now()`) y pintar en cada frame.
-- `tabataInterval` no está declarada con `var` (global implícito).
-- `interval` no se reinicia al pausar/continuar: el primer tick tras reanudar puede adelantar o retrasar hasta ~1 s la resta de un segundo.
-- Falta `<meta name="viewport">` (el móvil puede renderizar la página con zoom out) y `<html lang="es">`.
-- La máquina de estados es un `switch` repetitivo (8 casos casi idénticos). Si se añaden fases o se hacen configurables las duraciones, conviene pasar a una lista de fases declarativa.
-- Sin `localStorage` ni persistencia: los ajustes/estado se pierden al recargar.
+- Sin persistencia: ajustes/estado se pierden al recargar.
+- Sin reinicio completo del entrenamiento: para volver a `Series: 0` hay que recargar la página; el botón de reinicio solo afecta a la fase actual.
+- Sin avisos sonoros/vibración: si la pantalla se apaga, no hay señal de cambio de fase.
+- Duraciones y número de ejercicios fijos en `PHASES`; no configurables.
+- Sin Wake Lock ni control de pantalla encendida.
+- `Date.now()` puede saltar si cambia el reloj del sistema; es el precio de recuperar el tiempo real tras suspensión.
 
 ## Convenciones
 - Todo el texto visible va en español.
 - La app debe seguir siendo **un archivo HTML autocontenido** que funcione abierto desde `file://` en Android/iOS y en escritorio. Sin servidor, sin instalación.
 - CSS y JS inline en el mismo archivo (o, si en el futuro se separan, archivos locales referenciados relativamente que sigan funcionando en `file://`).
 - Nada de red: sin CDN, sin fuentes externas, sin `fetch()`, sin `type="module"` (los módulos fallan en `file://` por CORS).
-- Mantén la UI compacta: una sola columna centrada, sin scroll, número de cuenta atrás grande y botones táctiles cómodos.
-- Al tocar la lógica del tiempo o de las fases, actualiza la tabla de la sección Arquitectura y prueba el ciclo completo (4 ejercicios + descansos + incremento de serie) y pausa/continuar.
+- Mantén la UI compacta: una sola pantalla, sin scroll, número grande y botones táctiles cómodos.
+- Mantén la semántica de serie: 1-based, arranca en 1 y solo incrementa al empezar el ejercicio 1/4 de una nueva ronda.
+- No vuelvas a basar el reloj en ticks de `setInterval`; usa `Date.now()` y deriva el tiempo restante.
+- Al tocar la lógica del tiempo o de las fases, actualiza la tabla de la sección Arquitectura y prueba el ciclo completo (4 ejercicios + descansos + incremento de serie), pausa/continuar y reiniciar la fase actual.
 
 ## Estilo visual
-- Fondo morado `#9a42b1` en reposo/descanso/preparación; clase `.active` en `<body>` lo cambia a rojo `#d4186f !important` durante el ejercicio, con transición de 500 ms.
-- Texto blanco, `font-family: sans-serif`, layout `table-cell` centrado vertical y horizontalmente a `100vh`/`100vw`.
-- Cuenta atrás a `4.5rem`; actividad en cursiva a `1.4rem`; botón con borde blanco de 2 px y esquinas redondeadas.
-- La clase `.active` también se aplica al botón en el CSS; tenerlo en cuenta si se añaden más elementos.
+- Fondo morado `#9a42b1` en reposo/descanso/preparación; clase `is-exercise` en `<body>` lo cambia a rojo `#d4186f` durante el ejercicio, con transición de 500 ms.
+- Texto blanco; cuenta atrás `clamp(4.5rem, min(26vw, 18vh), 9rem)` y etiquetas `clamp(1.5rem, min(9.5vw, 7vh), 3rem)`.
+- Layout flex column a `100dvh`: `.timer` arriba (número, fase, serie) y `.controls` al ~60-71% de la altura (`margin-top: auto` + `margin-bottom: 28.5vh`), sin scroll.
+- Dos botones cuadrados con borde blanco de 2 px e iconos SVG inline (play/pausa y reiniciar fase); `aria-label`/`title` cambian entre Iniciar, Pausar y Continuar, y el de reinicio dice "Reiniciar fase".
+- Respetar `env(safe-area-inset-*)` en móviles con notch.
 
 ## No hagas
 - No añadas dependencias, build, framework, bundler ni backend: el valor del proyecto es que es un archivo vanilla que se abre solo.
 - No introduzcas nada que exija servidor, conexión o instalación (CDN, fuentes remotas, service worker, `fetch()` de datos, módulos ES).
 - No conviertas la app en multi-página ni en PWA con manifest si eso compromete el uso directo desde `file://`.
-- No cambies la paleta, el layout compacto ni los textos sin pedirlo.
-- No "arregles" la máquina de estados a medias: si tocas el motor del tiempo, hazlo completo (marcas de tiempo) y verifica el ciclo entero.
+- No cambies la paleta, la estructura ni los textos sin pedirlo.
+- No vuelvas a basar el reloj en ticks de `setInterval` ni en contadores acumulados: usa `Date.now()` y recupera el tiempo real.
+- No rompas la semántica de serie (1-based, incremento solo al empezar el ejercicio 1/4 de una nueva ronda).
+- No conviertas el botón de reiniciar en un reinicio del entrenamiento completo: solo reinicia el contador de la fase actual y no cambia fase ni serie.
 - No inventes funcionalidades ni supuestos sobre el uso; si no está claro, pregunta.
 
 ## Flujo de trabajo
 - Trabajamos con **Spec Driven Development**: la spec va antes que el código. Para una feature nueva, primero `spec.md` → `plan.md` → `tasks.md` en `spec/features/NNN-nombre/`, y solo entonces se implementa (ver "Documentación").
-- Una tarea a la vez. Antes de un cambio no trivial (refactor del motor, nuevas fases, persistencia) propón un plan breve y espera mi OK.
-- Al terminar, dime qué cambiaste y cómo probarlo (abrir `src/tabata.html`, iniciar, comprobar fases, pausar/continuar y ver el incremento de serie).
+- Una tarea a la vez. Antes de un cambio no trivial (nuevas fases, persistencia, motor) propón un plan breve y espera mi OK.
+- Al terminar, dime qué cambiaste y cómo probarlo: abrir `src/tabata.html`, iniciar, comprobar preparación/ejercicio/descanso, pausar/continuar, reiniciar la fase actual y ver el incremento de serie; revisar 390×844 y 360×640.
 - Si no estás seguro al 80%, pregunta antes de implementar.
 
 ## Documentación
@@ -107,7 +119,7 @@ La documentación para hacer **Spec Driven Development (SDD)** vive en `spec/`. 
   - `mission.md` — qué construimos, para quién y qué no es.
   - `tech-stack.md` — tecnologías, modelo de estado, convenciones, estilo visual y límites duros.
   - `roadmap.md` — features hechas, siguiente y backlog de ideas.
-- `spec/features/NNN-nombre/` — una carpeta por feature (aún no hay ninguna), con `spec.md` (qué hace + criterios de aceptación), `plan.md` (cómo se implementa) y `tasks.md` (checklist).
+- `spec/features/NNN-nombre/` — una carpeta por feature; ahora existe `001-ui-mobile-y-motor-tiempo/`, con `spec.md` (qué hace + criterios de aceptación), `plan.md` (cómo se implementa) y `tasks.md` (checklist).
 
 Cómo usarla:
 1. **Antes de implementar**, lee `spec/constitution/` y la `spec.md` de la feature afectada para no contradecirlas.
@@ -119,7 +131,7 @@ Cómo usarla:
 Ideas para expandir funcionalidades, aún sin decidir ni priorizar:
 - Duraciones configurables (preparación, trabajo, descanso, número de ejercicios y series).
 - Avisos por sonido y/o vibración en cada cambio de fase y cuenta atrás de 3-2-1.
-- Botón de reinicio y de saltar fase.
+- Saltar fase.
 - Presets guardados y persistencia en `localStorage`.
 - Mantener la pantalla encendida durante el entrenamiento (Wake Lock API) con fallback.
 - Historial simple de entrenamientos.

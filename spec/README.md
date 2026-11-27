@@ -12,16 +12,14 @@ spec/
 │   ├── mission.md           ← qué construimos y para quién
 │   ├── tech-stack.md        ← tecnologías, convenciones y límites duros
 │   └── roadmap.md           ← orden y estado de las features
-└── features/                ← una carpeta por feature (aún no hay ninguna)
-    └── NNN-nombre-feature/
+└── features/                ← una carpeta por feature
+    └── 001-ui-mobile-y-motor-tiempo/
         ├── spec.md          ← qué hace + criterios de aceptación
         ├── plan.md          ← cómo se implementa
         └── tasks.md         ← checklist de tareas
 ```
 
-Estado actual: la constitución está completa y **todavía no hay features**. La carpeta `features/` se crea con la primera.
-
-`spec_template/` en la raíz es la plantilla genérica de referencia: **no se edita**; sirve para copiar la estructura cuando haga falta.
+Estado actual: la constitución está completa y hay **1 feature implementada** (`001-ui-mobile-y-motor-tiempo`). `spec_template/` en la raíz es la plantilla genérica de referencia: **no se edita**; sirve para copiar la estructura cuando haga falta.
 
 ## Flujo para una feature nueva
 
@@ -29,7 +27,7 @@ Estado actual: la constitución está completa y **todavía no hay features**. L
 2. Escribir `spec.md`: qué hace, por qué y criterios de aceptación medibles.
 3. Escribir `plan.md`: enfoque técnico y decisiones, respetando `constitution/tech-stack.md`.
 4. Desglosar en `tasks.md` y marcar el progreso.
-5. Implementar y validar: abrir `src/tabata.html` en escritorio y móvil, comprobar el ciclo completo, pausa/continuar y el contador de series (no hay tests automatizados).
+5. Implementar y validar: abrir `src/tabata.html` en escritorio y móvil, comprobar el ciclo completo, pausa/continuar, reinicio y el contador de series (no hay tests automatizados).
 6. Actualizar `constitution/roadmap.md`: mover la feature a "Hecho ✅" y, si aplica, actualizar `AGENTS.md` y `MEMORY.md`.
 
 ## Reglas
