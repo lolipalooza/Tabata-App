@@ -103,7 +103,7 @@ Al terminar la fase 7 vuelve a la fase 0 (preparación) y el bucle se repite.
 - Texto blanco; cuenta atrás `clamp(4.5rem, min(35vw, 18vh), 9rem)` y etiquetas `clamp(1.5rem, min(12vw, 7vh), 3rem)` con `line-height: .65`.
 - El número del ejercicio (`N/4`) y el de la serie van en `span.num` con `font-size: 1.18em`, para que destaquen sobre la etiqueta sin cambiar el texto.
 - Layout flex column a `100dvh`: `.timer` arriba (número, fase, serie) y `.controls` más arriba que en la v1 (`margin-top: auto` + `margin-bottom: calc(28.5vh + env(safe-area-inset-bottom))`), sin scroll.
-- Portada: `#main.is-landing` centra un único botón cuadrado (`min(52vw, 22vh)` de lado) con `border-radius: 1rem`, borde blanco de 3 px y el texto "Iniciar tabata"; no se ve nada más.
+- Portada: `#main.is-landing` centra un único botón rectangular (`width: min(52vw, 22vh)`, `height: min(52vw, 10vh)`) con `border-radius: 1rem`, borde blanco de 3 px y el texto "Iniciar tabata"; no se ve nada más.
 - Botones de pausa y reiniciar con borde blanco de **3 px**, esquinas redondeadas (`border-radius: .75rem`) e iconos SVG inline que ocupan el 100% del botón con máximo `3.85rem`; `aria-label`/`title` cambian entre Iniciar, Pausar y Continuar, y el de reinicio dice "Reiniciar fase".
 - Flechas de navegación `.nav-prev`/`.nav-next`: chevrons SVG blancos sin caja ni fondo, zona táctil de `2.75rem` (≈44 px) e icono del ~55 % del botón; la flecha izquierda se oculta con `visibility: hidden` (y `disabled`) en la preparación inicial para no desplazar la etiqueta.
 - Respetar `env(safe-area-inset-*)` en móviles con notch.

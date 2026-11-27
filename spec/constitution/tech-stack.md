@@ -40,7 +40,7 @@ Estado global en `src/tabata.html`:
 
 Bucle: 10 s preparación → 4 × (20 s ejercicio + 10 s descanso) → preparación de la siguiente ronda. Las duraciones y etiquetas viven en `PHASES`; cualquier cambio debe reflejarse también en `AGENTS.md`.
 
-Portada: `#main` arranca con la clase `is-landing`, que oculta `.timer` y `.controls` y muestra solo el botón cuadrado `Iniciar tabata`. `start()` quita la clase y arranca la preparación; no hay vuelta a la portada sin recargar.
+Portada: `#main` arranca con la clase `is-landing`, que oculta `.timer` y `.controls` y muestra solo el botón `Iniciar tabata`. `start()` quita la clase y arranca la preparación; no hay vuelta a la portada sin recargar.
 
 Navegación: las flechas `<` y `>` de `.activity` llaman a `navigate(-1)` / `navigate(1)`. La función recorre el ciclo de 8 fases con módulo, deja `remainingMs` en la duración completa de la fase destino y, si el reloj corre, reajusta `phaseEndsAt`. La serie sube al avanzar a la fase 1 (nueva ronda) y baja al retroceder desde ella; el resto de saltos no la modifican.
 
@@ -73,7 +73,7 @@ Invariantes:
 - Texto blanco; cuenta atrás `clamp(4.5rem, min(35vw, 18vh), 9rem)` y etiquetas `clamp(1.5rem, min(12vw, 7vh), 3rem)` con `line-height: .65`.
 - El número del ejercicio (`N/4`) y el de la serie van en `span.num` con `font-size: 1.18em`; el texto visible de la serie es `Serie: M`.
 - Layout flex column a `100dvh`, sin scroll: número, fase y serie arriba; dos botones más arriba que en la v1 (`margin-top: auto` + `margin-bottom: calc(28.5vh + env(safe-area-inset-bottom))`).
-- Portada: `#main.is-landing` centra un único botón cuadrado (`min(52vw, 22vh)` de lado) con `border-radius: 1rem`, borde blanco de 3 px y el texto `Iniciar tabata`; el cronómetro y los controles quedan ocultos.
+- Portada: `#main.is-landing` centra un único botón rectangular (`width: min(52vw, 22vh)`, `height: min(52vw, 10vh)`) con `border-radius: 1rem`, borde blanco de 3 px y el texto `Iniciar tabata`; el cronómetro y los controles quedan ocultos.
 - Botones con borde blanco de **3 px**, esquinas redondeadas (`border-radius: .75rem`), iconos SVG inline que ocupan el 100% del botón con máximo `3.85rem` y área táctil cómoda.
 - Flechas de navegación: chevrons SVG blancos sin caja ni fondo, con zona táctil de `2.75rem` (≈44 px) y un icono de ~55 % del botón; la flecha izquierda se oculta con `visibility: hidden` en la preparación inicial para no desplazar la etiqueta.
 - Respetar `env(safe-area-inset-*)` en móviles con notch.

@@ -4,7 +4,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 
 ## Estado actual
 - v1.4 en `src/tabata.html`: un único archivo autocontenido (HTML + CSS + JS inline) que se abre desde el móvil vía `file://`.
-- Portada: `#main.is-landing` muestra solo un botón cuadrado y centrado "Iniciar tabata" (borde 3 px); al pulsarlo aparece el cronómetro ya corriendo en la preparación.
+- Portada: `#main.is-landing` muestra solo un botón rectangular y centrado "Iniciar tabata" (borde 3 px; `width: min(52vw, 22vh)`, `height: min(52vw, 10vh)`); al pulsarlo aparece el cronómetro ya corriendo en la preparación.
 - Dentro del ciclo, flechas `<`/`>` a los lados de la etiqueta en Preparaos!, Ejercicio y Descanso: mueven una fase, reinician el contador destino y ajustan la serie. En la preparación inicial no hay flecha de retroceso.
 - Botones de iniciar, pausa/continuar y reiniciar fase con borde blanco de 3 px. Iconos y flechas SVG inline.
 - UI/tipografía de la v1.2: cuenta atrás `35vw`, etiquetas `12vw` con `line-height: .65`, `Serie: M`, números en `span.num` un 18% mayores e iconos a `3.85rem` máximo.
