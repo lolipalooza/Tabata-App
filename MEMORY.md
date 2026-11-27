@@ -3,37 +3,38 @@
 Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo que ya no aporte.
 
 ## Estado actual
-- v1.3 en `src/tabata.html`: un único archivo autocontenido (HTML + CSS + JS inline) que se abre desde el móvil vía `file://`.
-- UI rediseñada según `spec/features/001-ui-mobile-y-motor-tiempo/screenX.png`: número grande, fase, serie y dos botones (play/pausa y reiniciar fase). Responsive en portrait y usable en escritorio.
-- Tipografía de la v1.2: cuenta atrás a `35vw`, etiquetas a `12vw` con `line-height: .65`, texto `Serie: M`, números de ejercicio/serie en `span.num` un 18% mayores, iconos a `3.85rem` máximo, botones redondeados y subidos (`28.5vh` desde abajo).
+- v1.4 en `src/tabata.html`: un único archivo autocontenido (HTML + CSS + JS inline) que se abre desde el móvil vía `file://`.
+- Portada: `#main.is-landing` muestra solo un botón cuadrado y centrado "Iniciar tabata" (borde 3 px); al pulsarlo aparece el cronómetro ya corriendo en la preparación.
+- Dentro del ciclo, flechas `<`/`>` a los lados de la etiqueta en Preparaos!, Ejercicio y Descanso: mueven una fase, reinician el contador destino y ajustan la serie. En la preparación inicial no hay flecha de retroceso.
+- Botones de iniciar, pausa/continuar y reiniciar fase con borde blanco de 3 px. Iconos y flechas SVG inline.
+- UI/tipografía de la v1.2: cuenta atrás `35vw`, etiquetas `12vw` con `line-height: .65`, `Serie: M`, números en `span.num` un 18% mayores e iconos a `3.85rem` máximo.
 - Bucle: preparación 10 s → 4 × (20 s ejercicio + 10 s descanso) → preparación de la siguiente ronda. Series ilimitadas.
-- `series` es la serie actual (1-based): se muestra `0` durante la preparación inicial, pasa a `1` al empezar el primer ejercicio 1/4 y solo incrementa al empezar el ejercicio 1/4 de una nueva ronda. `started` distingue iniciado de pausado.
-- Motor por `Date.now()` + `requestAnimationFrame`, con recuperación del tiempo real tras segundo plano. Pausa/continuar y reiniciar la fase actual funcionan sin recargar.
-- Documentación SDD en `spec/`; features `001-ui-mobile-y-motor-tiempo` y `002-ajustes-visuales-tipografia` implementadas.
+- `series` 1-based: `0` durante la preparación inicial, `1` al empezar el primer ejercicio 1/4 y solo incrementa al empezar el ejercicio 1/4 de una nueva ronda.
+- Motor por `Date.now()` + `requestAnimationFrame`; pausa/continuar, reiniciar la fase actual y navegar funcionan sin recargar.
+- Documentación SDD en `spec/`; features `001`–`004` implementadas.
 
 ## Decisiones (y por qué)
-- Un solo HTML sin build ni dependencias: el uso real es descargarlo al teléfono y abrirlo con doble toque, sin servidor ni instalación.
+- Un solo HTML sin build ni dependencias: el uso real es descargarlo al teléfono y abrirlo con doble toque.
 - Sin red (CDN, fuentes, `fetch`, módulos ES): todo debe funcionar offline y desde `file://`.
-- Estructura de la captura: número arriba y botones subidos con `margin-top: auto` + `margin-bottom: calc(28.5vh + env(safe-area-inset-bottom))`; así se mantiene la proporción en móvil.
-- Dos botones solo con icono (SVG inline) y `aria-label`: la captura no lleva texto y se gana área táctil.
-- El botón de reload reinicia **solo la fase actual** (contador completo), sin cambiar fase ni serie: es lo que se espera al corregir un descanso o repetir un ejercicio, no al empezar de cero. Para reiniciar el entrenamiento completo se recarga la página.
-- Los números de ejercicio y serie van en `span.num` (no en el texto plano) para poder darles más tamaño sin duplicar el DOM ni tocar la lógica.
+- Portada por clase CSS `is-landing` en `#main` (no otra página ni `hidden`): oculta `.timer`/`.controls` y centra el botón. No se vuelve a ella sin recargar.
+- Flechas solo icono, sin caja (confirmado con el usuario), para que se lea como `< Preparaos! >`; zona táctil de ~44 px.
+- La flecha `<` se oculta con `visibility: hidden` + `disabled`, no con `display: none`, para que la etiqueta no se desplace 22 px.
+- Navegar deja el contador de la fase destino lleno y respeta pausa/corrida. La serie solo cambia al cruzar la fase 1 (entrar hacia delante o salir hacia atrás).
+- El botón de reload reinicia **solo la fase actual** (contador completo), sin cambiar fase ni serie.
+- Números de ejercicio y serie en `span.num` para darles más tamaño sin duplicar el DOM.
 - Morado en reposo/descanso y rojo en ejercicio: identificar la fase de un vistazo.
-- `Date.now()` como fuente de verdad (en vez de ticks o `performance.now()`): incluye el tiempo con la pantalla apagada/suspendida.
-- Estado solo en memoria: no hay datos que conservar entre sesiones.
+- `Date.now()` como fuente de verdad (incluye el tiempo con la pantalla apagada/suspendida) y estado solo en memoria.
 
 ## Aprendizajes y errores a evitar
-- No basar el reloj en `setInterval` + contador de ticks: deriva y se ralentiza en móvil. Usar marcas de tiempo y un `while` que arrastre el exceso al recuperar el tiempo.
-- `requestAnimationFrame` se detiene en segundo plano; al volver, el primer frame debe recalcular desde `phaseEndsAt`, no sumar frames.
-- La serie no debe incrementar al cerrar la ronda ni en la preparación: `start()` la deja en `0` y solo pasa a `1` al entrar en el primer ejercicio 1/4; después incrementa igual en cada ronda.
+- No basar el reloj en `setInterval` + ticks: deriva. Usar marcas de tiempo y un `while` que arrastre el exceso al recuperar el tiempo.
+- `requestAnimationFrame` se detiene en segundo plano; al volver, recalcular desde `phaseEndsAt`, no sumar frames.
 - `toggle()` no debe decidir iniciar/continuar con `series === 0` (durante la preparación vale 0 aunque esté corriendo): usar `started`.
-- Reiniciar fase no debe tocar `phaseIndex`, `series`, `started` ni `running`: solo `remainingMs` (y `phaseEndsAt` si corre). Si se pausa, el frame ya está cancelado y no hay que relanzarlo.
-- Para mantener las proporciones, posicionar los controles por altura (`margin-bottom` en `vh`), no por un `margin-top` fijo que dependa del contenido.
-- Al ocultar el `span` del número de ejercicio en preparación/descanso, vaciar también su texto: si no, `textContent` arrastra el último `N/4` aunque no se vea.
+- En `navigate(delta)`, subir la serie exige `delta > 0 && nextIndex === 1`, y bajarla `delta < 0 && phaseIndex === 1`. Usar solo `nextIndex === 1` subiría la serie al retroceder de un descanso al ejercicio 1/4.
+- Al ocultar `.activity-num` en preparación/descanso, vaciar también su texto para que no arrastre el último `N/4`.
 - Cachear referencias del DOM y usar `setText`/`setAttr` para no reescribir en cada frame.
-- `Date.now()` puede saltar si el usuario cambia el reloj del sistema; se acepta a cambio de recuperar el tiempo tras suspensión.
+- Chrome headless en Windows no respeta `--window-size` (viewport real 500×693): validar con CDP `Emulation.setDeviceMetricsOverride` para 390×844 y 360×640.
 
 ## Próximos pasos
+- Probar en un teléfono real y confirmar proporciones, flechas y áreas táctiles.
 - Elegir la siguiente feature del backlog (`spec/constitution/roadmap.md`): avisos sonoros/vibración o duraciones configurables.
-- Probar en un teléfono real y confirmar proporciones y áreas táctiles.
-- Si se añaden fases o ajustes, actualizar `PHASES` y la tabla de `AGENTS.md`/`tech-stack.md`.
+- Si se añaden fases, actualizar `PHASES` y las tablas de `AGENTS.md`/`tech-stack.md`; el módulo de navegación ya recorre el ciclo con `PHASES.length`.

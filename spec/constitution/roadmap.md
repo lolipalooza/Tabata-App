@@ -8,6 +8,7 @@ _Orden y estado de las features. Cada feature implementada apunta a su carpeta e
 2. **001 · Rediseño mobile y motor de tiempo preciso** — UI responsive según `spec/features/001-ui-mobile-y-motor-tiempo/screenX.png`, motor por marcas de tiempo (`Date.now()`), serie 1-based, botón para reiniciar la fase actual y corrección de la deuda de la v1.
 3. **002 · Ajustes visuales de tipografía y controles** — cuenta atrás más grande (`35vw`), etiquetas a `12vw` con `line-height: .65`, texto `Serie`, números destacados en `span.num`, iconos más grandes, botones redondeados y subidos.
 4. **003 · La serie empieza en 0 hasta el primer ejercicio** — `Serie: 0` durante la preparación inicial, `Serie: 1` al entrar en el ejercicio 1/4; `started` separa "iniciar" de "continuar".
+5. **004 · Pantalla de inicio y navegación entre fases** — portada con un único botón `Iniciar tabata`, bordes de 3 px y flechas `<`/`>` junto a la etiqueta para retroceder/adelantar fases reiniciando el contador y ajustando la serie.
 
 ## Siguiente 🔜
 
@@ -19,7 +20,6 @@ _Sin comprometer ni ordenar del todo. Todas deben respetar `mission.md` y `tech-
 
 - **Duraciones configurables** — preparación, trabajo, descanso y número de ejercicios/series.
 - **Avisos sonoros y vibración** — señal en cada cambio de fase y cuenta atrás 3-2-1.
-- **Saltar fase** — pasar al siguiente ejercicio/descanso sin esperar.
 - **Presets y persistencia** — guardar configuraciones en `localStorage`, degradando si no está disponible.
 - **Mantener pantalla encendida** — Wake Lock API con fallback.
 - **Historial simple** — sesiones completadas (fecha, series, duración).

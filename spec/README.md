@@ -21,13 +21,17 @@ spec/
     │   ├── spec.md
     │   ├── plan.md
     │   └── tasks.md
-    └── 003-serie-inicia-en-0/
+    ├── 003-serie-inicia-en-0/
+    │   ├── spec.md
+    │   ├── plan.md
+    │   └── tasks.md
+    └── 004-inicio-y-navegacion-de-fases/
         ├── spec.md
         ├── plan.md
         └── tasks.md
 ```
 
-Estado actual: la constitución está completa y hay **3 features implementadas** (`001-ui-mobile-y-motor-tiempo`, `002-ajustes-visuales-tipografia` y `003-serie-inicia-en-0`). `spec_template/` en la raíz es la plantilla genérica de referencia: **no se edita**; sirve para copiar la estructura cuando haga falta.
+Estado actual: la constitución está completa y hay **4 features implementadas** (`001-ui-mobile-y-motor-tiempo`, `002-ajustes-visuales-tipografia`, `003-serie-inicia-en-0` y `004-inicio-y-navegacion-de-fases`). `spec_template/` en la raíz es la plantilla genérica de referencia: **no se edita**; sirve para copiar la estructura cuando haga falta.
 
 ## Flujo para una feature nueva
 

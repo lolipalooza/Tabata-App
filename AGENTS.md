@@ -2,7 +2,7 @@
 
 Cronómetro compacto para entrenamientos tipo tábata, de uso personal. Es un único archivo HTML autocontenido (CSS y JS inline) que se abre directamente en el navegador del móvil o del escritorio, sin servidor ni instalación. El usuario descarga el archivo al teléfono y lo ejecuta desde ahí.
 
-El bucle de entrenamiento es: preparación de 10 s → 20 s ejercicio 1/4 → 10 s descanso → 20 s ejercicio 2/4 → 10 s descanso → 20 s ejercicio 3/4 → 10 s descanso → 20 s ejercicio 4/4 → 10 s descanso → preparación de la siguiente ronda. La serie se muestra en 0 durante la preparación inicial, pasa a 1 al empezar el primer ejercicio 1/4 y se incrementa al empezar el ejercicio 1/4 de cada nueva ronda. El usuario decide cuándo parar; no hay límite de series.
+El bucle de entrenamiento es: preparación de 10 s → 20 s ejercicio 1/4 → 10 s descanso → 20 s ejercicio 2/4 → 10 s descanso → 20 s ejercicio 3/4 → 10 s descanso → 20 s ejercicio 4/4 → 10 s descanso → preparación de la siguiente ronda. La serie se muestra en 0 durante la preparación inicial, pasa a 1 al empezar el primer ejercicio 1/4 y se incrementa al empezar el ejercicio 1/4 de cada nueva ronda. El usuario decide cuándo parar; no hay límite de series. Al abrir la app solo se ve el botón **Iniciar tabata**; una vez dentro, las flechas `<` y `>` junto a la etiqueta permiten retroceder o adelantar de fase, reiniciando el contador de la fase destino.
 
 ## Stack
 - Lenguaje: HTML + CSS + JavaScript vanilla (sin TypeScript)
@@ -19,13 +19,13 @@ El bucle de entrenamiento es: preparación de 10 s → 20 s ejercicio 1/4 → 10
 - `src/tabata.html` — la app completa: markup, estilos en `<style>` y lógica en `<script>` inline
 - `AGENTS.md` — este archivo: guía operativa del proyecto
 - `MEMORY.md` — memoria del proyecto entre sesiones (estado, decisiones, aprendizajes, próximos pasos)
-- `spec/` — documentación SDD: `constitution/` (misión, tech-stack, roadmap) y `features/001-ui-mobile-y-motor-tiempo/`, `features/002-ajustes-visuales-tipografia/`
+- `spec/` — documentación SDD: `constitution/` (misión, tech-stack, roadmap) y `features/001-ui-mobile-y-motor-tiempo/`, `features/002-ajustes-visuales-tipografia/`, `features/003-serie-inicia-en-0/`, `features/004-inicio-y-navegacion-de-fases/`
 - `spec_template/` — plantilla genérica de SDD usada como referencia; no se edita
 - `prompt.md` — brief original del proyecto (contexto y objetivos)
 
 ## Arquitectura
 
-Todo ocurre en `src/tabata.html`. El DOM es mínimo: `#main` contiene `.timer` (`.timeout`, `.activity` con `.activity-label`/`.activity-num`, y `.series` con `.series-num`) y `.controls` (`.btn-toggle`, `.btn-restart`).
+Todo ocurre en `src/tabata.html`. El DOM es mínimo: `#main` arranca con la clase `is-landing` y contiene `.timer` (`.timeout`, `.activity` con `.nav-prev`, `.activity-text` —`.activity-label`/`.activity-num`— y `.nav-next`, y `.series` con `.series-num`), `.controls` (`.btn-toggle`, `.btn-restart`) y `.btn-start`.
 
 La lógica es un motor de fases con estas variables:
 
@@ -37,6 +37,8 @@ La lógica es un motor de fases con estas variables:
 - `remainingMs` — milisegundos restantes de la fase actual
 - `phaseEndsAt` — epoch ms en la que termina la fase
 - `rafId` — id del `requestAnimationFrame` en curso
+
+**Portada:** `#main.is-landing` oculta `.timer` y `.controls` y muestra solo el botón cuadrado `.btn-start` con el texto "Iniciar tabata". Al pulsarlo, `start()` quita la clase y arranca la preparación; no hay vuelta a la portada sin recargar la página.
 
 Tabla de fases:
 
@@ -53,9 +55,9 @@ Tabla de fases:
 
 Al terminar la fase 7 vuelve a la fase 0 (preparación) y el bucle se repite.
 
-**Serie:** `start()` pone `series = 0` y `started = true`. Al entrar en la fase 1 (ejercicio 1/4) se hace `series++`: la primera ronda pasa de `0` a `1` y las siguientes de `N` a `N+1`. Por eso la serie vale `0` durante la preparación inicial y no cambia durante el resto de preparaciones ni descansos; la segunda ronda muestra `Serie: 2` al empezar su ejercicio 1/4.
+**Serie:** `start()` pone `series = 0` y `started = true`. Al entrar en la fase 1 (ejercicio 1/4) se hace `series++`: la primera ronda pasa de `0` a `1` y las siguientes de `N` a `N+1`. Por eso la serie vale `0` durante la preparación inicial y no cambia durante el resto de preparaciones ni descansos; la segunda ronda muestra `Serie: 2` al empezar su ejercicio 1/4. Al navegar con las flechas, la serie se ajusta igual que si se hubiera llegado cronológicamente: sube al avanzar a la fase 1 y baja al retroceder desde ella.
 
-**Botón:** `toggle()` usa `running`, y cuando no corre distingue `started` (continuar) de no iniciado (iniciar). No usa `series === 0`, porque durante la preparación inicial la serie vale `0` aunque el entrenamiento esté en marcha o pausado.
+**Botón:** `toggle()` usa `running`, y cuando no corre distingue `started` (continuar) de no iniciado (iniciar). No usa `series === 0`, porque durante la preparación inicial la serie vale `0` aunque el entrenamiento esté en marcha o pausado. El arranque inicial se hace desde el botón de la portada, que llama a `start()`; ese botón no vuelve a mostrarse tras iniciar.
 
 **Reloj:** `Date.now()` es la fuente de verdad. `phaseEndsAt` marca el fin de la fase y `remainingMs = phaseEndsAt - now()`. `tick()` corre en `requestAnimationFrame`; si `now >= phaseEndsAt`, avanza fases en un `while` arrastrando el exceso, de modo que al volver de segundo plano recupera el tiempo real. Se pinta `Math.ceil(remainingMs / 1000)`.
 
@@ -63,10 +65,14 @@ Al terminar la fase 7 vuelve a la fase 0 (preparación) y el bucle se repite.
 
 **Reiniciar fase:** `restartPhase()` devuelve `remainingMs` a la duración completa de `PHASES[phaseIndex]` y, si está corriendo, fija `phaseEndsAt = now() + remainingMs`. No modifica `phaseIndex`, `series`, `started` ni `running`: si estaba en pausa sigue en pausa; si corría, sigue corriendo. No hay reinicio completo del entrenamiento: para volver al estado de "sin iniciar" hay que recargar la página. Pausar/reiniciar fase no recargan la página.
 
+**Navegar:** `navigate(delta)` calcula la fase destino con módulo sobre las 8 fases, deja `remainingMs` en la duración completa de la fase destino y, si corre, reajusta `phaseEndsAt = now() + remainingMs`. La serie sube al avanzar a la fase 1 y baja al retroceder desde la fase 1; el resto de saltos la mantienen. En la preparación inicial (`phaseIndex === 0 && series === 0`) la flecha `<` está oculta y deshabilitada; `>` sigue disponible. Navegar en pausa mantiene la pausa con el contador lleno; navegar corriendo sigue corriendo.
+
 ## Comportamientos actuales que conviene conocer
 
-- Antes de iniciar: `10`, "Preparaos!", "Serie: 0", fondo morado e icono de play.
+- Antes de iniciar: solo el botón cuadrado "Iniciar tabata" centrado; no se ve el cronómetro, ni la serie, ni los controles.
 - Al iniciar: `Serie: 0` durante los 10 s de preparación; al entrar en el ejercicio 1/4 pasa a `Serie: 1`.
+- Las flechas `<` y `>` aparecen junto a la etiqueta en Preparaos!, Ejercicio y Descanso; reinician el contador de la fase destino. En la preparación inicial no hay flecha de retroceso.
+- `<` desde la preparación de la serie 2 lleva al `Ejercicio 4/4` de la serie 2; `>` desde ese ejercicio vuelve a la preparación manteniendo la serie, y `>` otra vez entra en el `Ejercicio 1/4` de la serie 3.
 - La serie solo incrementa al entrar en el ejercicio 1/4 de una ronda nueva; durante el descanso y la preparación previa sigue mostrando la serie anterior.
 - Si se pausa durante la preparación inicial, el botón muestra "Continuar" y la serie sigue en `0`; continuar no reinicia la cuenta atrás.
 - El botón de reiniciar fase deja la cuenta atrás en la duración completa de la fase actual sin cambiar de fase ni de serie; respeta si el cronómetro estaba corriendo o en pausa.
@@ -76,7 +82,7 @@ Al terminar la fase 7 vuelve a la fase 0 (preparación) y el bucle se repite.
 ## Deuda técnica conocida (relevante antes de expandir)
 
 - Sin persistencia: ajustes/estado se pierden al recargar.
-- Sin reinicio completo del entrenamiento: para volver a `Serie: 0` hay que recargar la página; el botón de reinicio solo afecta a la fase actual.
+- Sin reinicio completo del entrenamiento: para volver a `Serie: 0` hay que recargar la página; el botón de reinicio solo afecta a la fase actual y la portada no se recupera sin recargar.
 - Sin avisos sonoros/vibración: si la pantalla se apaga, no hay señal de cambio de fase.
 - Duraciones y número de ejercicios fijos en `PHASES`; no configurables.
 - Sin Wake Lock ni control de pantalla encendida.
@@ -90,14 +96,16 @@ Al terminar la fase 7 vuelve a la fase 0 (preparación) y el bucle se repite.
 - Mantén la UI compacta: una sola pantalla, sin scroll, número grande y botones táctiles cómodos.
 - Mantén la semántica de serie: 1-based, `0` durante la preparación inicial, pasa a `1` al empezar el primer ejercicio 1/4 y solo incrementa al empezar el ejercicio 1/4 de una nueva ronda.
 - No vuelvas a basar el reloj en ticks de `setInterval`; usa `Date.now()` y deriva el tiempo restante.
-- Al tocar la lógica del tiempo o de las fases, actualiza la tabla de la sección Arquitectura y prueba el ciclo completo (4 ejercicios + descansos + incremento de serie), pausa/continuar y reiniciar la fase actual.
+- Al tocar la lógica del tiempo o de las fases, actualiza la tabla de la sección Arquitectura y prueba el ciclo completo (4 ejercicios + descansos + incremento de serie), pausa/continuar, reiniciar la fase actual y las flechas de navegación en ambos sentidos.
 
 ## Estilo visual
 - Fondo morado `#9a42b1` en reposo/descanso/preparación; clase `is-exercise` en `<body>` lo cambia a rojo `#d4186f` durante el ejercicio, con transición de 500 ms.
 - Texto blanco; cuenta atrás `clamp(4.5rem, min(35vw, 18vh), 9rem)` y etiquetas `clamp(1.5rem, min(12vw, 7vh), 3rem)` con `line-height: .65`.
 - El número del ejercicio (`N/4`) y el de la serie van en `span.num` con `font-size: 1.18em`, para que destaquen sobre la etiqueta sin cambiar el texto.
 - Layout flex column a `100dvh`: `.timer` arriba (número, fase, serie) y `.controls` más arriba que en la v1 (`margin-top: auto` + `margin-bottom: calc(28.5vh + env(safe-area-inset-bottom))`), sin scroll.
-- Dos botones con borde blanco de 2 px, esquinas redondeadas (`border-radius: .75rem`) e iconos SVG inline que ocupan el 100% del botón con máximo `3.85rem`; `aria-label`/`title` cambian entre Iniciar, Pausar y Continuar, y el de reinicio dice "Reiniciar fase".
+- Portada: `#main.is-landing` centra un único botón cuadrado (`min(52vw, 22vh)` de lado) con `border-radius: 1rem`, borde blanco de 3 px y el texto "Iniciar tabata"; no se ve nada más.
+- Botones de pausa y reiniciar con borde blanco de **3 px**, esquinas redondeadas (`border-radius: .75rem`) e iconos SVG inline que ocupan el 100% del botón con máximo `3.85rem`; `aria-label`/`title` cambian entre Iniciar, Pausar y Continuar, y el de reinicio dice "Reiniciar fase".
+- Flechas de navegación `.nav-prev`/`.nav-next`: chevrons SVG blancos sin caja ni fondo, zona táctil de `2.75rem` (≈44 px) e icono del ~55 % del botón; la flecha izquierda se oculta con `visibility: hidden` (y `disabled`) en la preparación inicial para no desplazar la etiqueta.
 - Respetar `env(safe-area-inset-*)` en móviles con notch.
 
 ## No hagas
@@ -108,6 +116,8 @@ Al terminar la fase 7 vuelve a la fase 0 (preparación) y el bucle se repite.
 - No vuelvas a basar el reloj en ticks de `setInterval` ni en contadores acumulados: usa `Date.now()` y recupera el tiempo real.
 - No rompas la semántica de serie (1-based, incremento solo al empezar el ejercicio 1/4 de una nueva ronda).
 - No conviertas el botón de reiniciar en un reinicio del entrenamiento completo: solo reinicia el contador de la fase actual y no cambia fase ni serie.
+- No muestres el cronómetro, la serie ni los controles en la portada: antes de iniciar solo existe el botón "Iniciar tabata".
+- No cambies la semántica de las flechas: `<`/`>` mueven una fase del ciclo y reinician su contador; no saltan rondas completas ni alteran duraciones.
 - No inventes funcionalidades ni supuestos sobre el uso; si no está claro, pregunta.
 
 ## Flujo de trabajo
@@ -123,7 +133,7 @@ La documentación para hacer **Spec Driven Development (SDD)** vive en `spec/`. 
   - `mission.md` — qué construimos, para quién y qué no es.
   - `tech-stack.md` — tecnologías, modelo de estado, convenciones, estilo visual y límites duros.
   - `roadmap.md` — features hechas, siguiente y backlog de ideas.
-- `spec/features/NNN-nombre/` — una carpeta por feature; ahora existen `001-ui-mobile-y-motor-tiempo/` y `002-ajustes-visuales-tipografia/`, con `spec.md` (qué hace + criterios de aceptación), `plan.md` (cómo se implementa) y `tasks.md` (checklist).
+- `spec/features/NNN-nombre/` — una carpeta por feature; ahora existen `001-ui-mobile-y-motor-tiempo/`, `002-ajustes-visuales-tipografia/`, `003-serie-inicia-en-0/` y `004-inicio-y-navegacion-de-fases/`, con `spec.md` (qué hace + criterios de aceptación), `plan.md` (cómo se implementa) y `tasks.md` (checklist).
 
 Cómo usarla:
 1. **Antes de implementar**, lee `spec/constitution/` y la `spec.md` de la feature afectada para no contradecirlas.
@@ -135,7 +145,6 @@ Cómo usarla:
 Ideas para expandir funcionalidades, aún sin decidir ni priorizar:
 - Duraciones configurables (preparación, trabajo, descanso, número de ejercicios y series).
 - Avisos por sonido y/o vibración en cada cambio de fase y cuenta atrás de 3-2-1.
-- Saltar fase.
 - Presets guardados y persistencia en `localStorage`.
 - Mantener la pantalla encendida durante el entrenamiento (Wake Lock API) con fallback.
 - Historial simple de entrenamientos.

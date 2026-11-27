@@ -86,8 +86,64 @@
 		line-height: .65;
 	}
 
+	.activity{
+		display: -webkit-box;
+		display: -webkit-flex;
+		display: flex;
+		-webkit-box-align: center;
+		-webkit-align-items: center;
+		align-items: center;
+		-webkit-box-pack: center;
+		-webkit-justify-content: center;
+		justify-content: center;
+		gap: .35em;
+	}
+
+	.activity-text{
+		white-space: nowrap;
+	}
+
 	.num{
 		font-size: 1.18em;
+	}
+
+	.nav{
+		-webkit-box-flex: 0;
+		-webkit-flex: 0 0 auto;
+		flex: 0 0 auto;
+		width: 2.75rem;
+		height: 2.75rem;
+		display: -webkit-inline-box;
+		display: -webkit-inline-flex;
+		display: inline-flex;
+		-webkit-box-align: center;
+		-webkit-align-items: center;
+		align-items: center;
+		-webkit-box-pack: center;
+		-webkit-justify-content: center;
+		justify-content: center;
+		padding: 0;
+		border: 0;
+		border-radius: .5rem;
+		background: none;
+		color: var(--fg);
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+
+	.nav svg{
+		width: 55%;
+		height: 55%;
+	}
+
+	.nav:active{
+		-webkit-transform: scale(.94);
+		transform: scale(.94);
+	}
+
+	.nav.is-hidden{
+		visibility: hidden;
+		pointer-events: none;
 	}
 
 	.controls{
@@ -118,7 +174,7 @@
 		-webkit-justify-content: center;
 		justify-content: center;
 		padding: 0;
-		border: 2px solid var(--fg);
+		border: 3px solid var(--fg);
 		border-radius: .75rem;
 		background: none;
 		color: var(--fg);
@@ -155,6 +211,39 @@
 		display: block;
 	}
 
+	.btn-start{
+		display: none;
+		-webkit-box-flex: 0;
+		-webkit-flex: 0 0 auto;
+		flex: 0 0 auto;
+		width: min(52vw, 22vh);
+		height: min(52vw, 22vh);
+		padding: 0 .6rem;
+		font-family: inherit;
+		font-size: clamp(1.05rem, 4.6vw, 1.5rem);
+		font-weight: 600;
+		line-height: 1.15;
+		border-radius: 1rem;
+	}
+
+	#main.is-landing{
+		-webkit-box-pack: center;
+		-webkit-justify-content: center;
+		justify-content: center;
+		padding: 0;
+	}
+
+	#main.is-landing .timer,
+	#main.is-landing .controls{
+		display: none;
+	}
+
+	#main.is-landing .btn-start{
+		display: -webkit-inline-box;
+		display: -webkit-inline-flex;
+		display: inline-flex;
+	}
+
 	@media (prefers-reduced-motion: reduce){
 		body.tabata-app{
 			-webkit-transition: none;
@@ -162,6 +251,11 @@
 		}
 
 		.btn:active{
+			-webkit-transform: none;
+			transform: none;
+		}
+
+		.nav:active{
 			-webkit-transform: none;
 			transform: none;
 		}
@@ -177,17 +271,35 @@
 			gap: 1.5vh;
 		}
 
-		.btn{
+		.controls .btn{
 			height: 3.5rem;
+		}
+
+		.btn-start{
+			width: min(40vh, 52vw);
+			height: min(40vh, 52vw);
+			font-size: clamp(1rem, 5vh, 1.5rem);
 		}
 	}
 	</style>
 </head>
 <body class="tabata-app">
-	<main id="main">
+	<main id="main" class="is-landing">
 		<div class="timer">
 			<div class="timeout" role="timer">10</div>
-			<p class="activity" aria-live="polite"><span class="activity-label">Preparaos!</span><span class="activity-num num" hidden></span></p>
+			<p class="activity">
+				<button class="nav nav-prev" type="button" aria-label="Fase anterior" title="Fase anterior">
+					<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+						<path d="M15 4.5 7.5 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+					</svg>
+				</button>
+				<span class="activity-text" aria-live="polite"><span class="activity-label">Preparaos!</span><span class="activity-num num" hidden></span></span>
+				<button class="nav nav-next" type="button" aria-label="Fase siguiente" title="Fase siguiente">
+					<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+						<path d="M9 4.5 16.5 12 9 19.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+					</svg>
+				</button>
+			</p>
 			<p class="series" aria-live="polite">Serie: <span class="series-num num">0</span></p>
 		</div>
 		<div class="controls">
@@ -207,6 +319,7 @@
 				</svg>
 			</button>
 		</div>
+		<button class="btn btn-start" type="button">Iniciar tabata</button>
 	</main>
 	<script type="text/javascript">
 	(function(){
@@ -227,12 +340,16 @@
 
 		var els = {
 			body: document.body,
+			main: document.getElementById('main'),
 			timeout: document.querySelector('.timeout'),
 			activityLabel: document.querySelector('.activity-label'),
 			activityNum: document.querySelector('.activity-num'),
 			seriesNum: document.querySelector('.series-num'),
 			toggle: document.querySelector('.btn-toggle'),
 			restart: document.querySelector('.btn-restart'),
+			navPrev: document.querySelector('.nav-prev'),
+			navNext: document.querySelector('.nav-next'),
+			startBtn: document.querySelector('.btn-start'),
 			theme: document.querySelector('meta[name="theme-color"]')
 		};
 
@@ -276,12 +393,15 @@
 			var phase = PHASES[phaseIndex];
 			var seconds = Math.max(0, Math.ceil(remainingMs / 1000));
 			var label = running ? 'Pausar' : (started ? 'Continuar' : 'Iniciar');
+			var canGoBack = !(phaseIndex === 0 && series === 0);
 
 			setText(els.timeout, String(seconds));
 			renderActivity(phase);
 			setText(els.seriesNum, String(series));
 			els.body.classList.toggle('is-exercise', phase.type === 'exercise');
 			els.body.classList.toggle('is-running', running);
+			els.navPrev.disabled = !canGoBack;
+			els.navPrev.classList.toggle('is-hidden', !canGoBack);
 			setAttr(els.theme, 'content', phase.type === 'exercise' ? '#d4186f' : '#9a42b1');
 			setAttr(els.toggle, 'aria-label', label);
 			setAttr(els.toggle, 'title', label);
@@ -317,6 +437,7 @@
 			remainingMs = PHASES[0].duration * 1000;
 			phaseEndsAt = now() + remainingMs;
 			running = true;
+			els.main.classList.remove('is-landing');
 			render();
 			rafId = requestAnimationFrame(tick);
 		}
@@ -353,8 +474,33 @@
 			render();
 		}
 
+		function navigate(delta){
+			// La preparación inicial no tiene fase anterior.
+			if (delta < 0 && phaseIndex === 0 && series === 0)
+				return;
+
+			var nextIndex = (phaseIndex + delta + PHASES.length) % PHASES.length;
+
+			// La serie sube al entrar en el ejercicio 1/4 de una ronda y baja al salir de él hacia atrás.
+			if (delta > 0 && nextIndex === 1)
+				series++;
+			else if (delta < 0 && phaseIndex === 1)
+				series = Math.max(0, series - 1);
+
+			phaseIndex = nextIndex;
+			remainingMs = PHASES[phaseIndex].duration * 1000;
+
+			if (running)
+				phaseEndsAt = now() + remainingMs;
+
+			render();
+		}
+
 		els.toggle.addEventListener('click', toggle);
 		els.restart.addEventListener('click', restartPhase);
+		els.startBtn.addEventListener('click', start);
+		els.navPrev.addEventListener('click', function(){ navigate(-1); });
+		els.navNext.addEventListener('click', function(){ navigate(1); });
 
 		render();
 	})();
