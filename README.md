@@ -29,7 +29,7 @@ La pantalla muestra el número grande de la cuenta atrás, la fase actual y la s
 
 ## Cómo usarlo
 
-1. Descarga `src/tabata.html` al teléfono u ordenador.
+1. Descarga la [última release (html)](https://github.com/lolipalooza/Tabata-App/releases/tag/v1.0) al teléfono u ordenador.
 2. Ábrelo con el navegador (doble toque o doble clic). Funciona desde `file://`.
 3. Pulsa **Iniciar tabata**.
 
