@@ -2,6 +2,10 @@
 
 Un cronómetro mínimo para entrenar tábata. Es **un único archivo HTML** que se abre en el navegador: sin cuenta, sin instalación, sin servidor y sin conexión. Todo cabe en `src/tabata.html`.
 
+La aplicación está inspirada en este tipo de rutinas:
+https://www.youtube.com/watch?v=XYrH2al7cXo
+https://www.youtube.com/watch?v=SxwGIJNaiKI
+
 ## Qué hace
 
 El entrenamiento consiste en una preparación de 10 segundos seguida de cuatro rondas de 20 segundos de ejercicio y 10 segundos de descanso. Al terminar, vuelve a la preparación y empieza la siguiente serie, sin límite:
