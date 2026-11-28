@@ -17,6 +17,7 @@ El bucle de entrenamiento es: preparación de 10 s → 20 s ejercicio 1/4 → 10
 
 ## Estructura del proyecto
 - `src/tabata.html` — la app completa: markup, estilos en `<style>` y lógica en `<script>` inline
+- `README.md` — presentación de la app para quien tenga curiosidad: qué hace, cómo se usa y sus límites
 - `AGENTS.md` — este archivo: guía operativa del proyecto
 - `MEMORY.md` — memoria del proyecto entre sesiones (estado, decisiones, aprendizajes, próximos pasos)
 - `spec/` — documentación SDD: `constitution/` (misión, tech-stack, roadmap) y `features/001-ui-mobile-y-motor-tiempo/`, `features/002-ajustes-visuales-tipografia/`, `features/003-serie-inicia-en-0/`, `features/004-inicio-y-navegacion-de-fases/`, `features/005-sonidos-y-vibracion/`
