@@ -4,8 +4,8 @@ Un cronómetro mínimo para entrenar tábata. Es **un único archivo HTML** que 
 
 La aplicación está inspirada en este tipo de rutinas:
 
-https://www.youtube.com/watch?v=XYrH2al7cXo
-https://www.youtube.com/watch?v=SxwGIJNaiKI
+- https://www.youtube.com/watch?v=XYrH2al7cXo
+- https://www.youtube.com/watch?v=SxwGIJNaiKI
 
 ## Qué hace
 
