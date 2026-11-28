@@ -17,7 +17,10 @@ Preparaos! 10 s
 
 La pantalla muestra el número grande de la cuenta atrás, la fase actual y la serie. El fondo es morado en preparación y descanso, y rojo durante el ejercicio, para saber de un vistazo en qué momento estás.
 
-(img1) (img2)
+<p align="center">
+  <img src="spec/img1.png" width="300" alt="Fase de ejercicio: fondo rojo, cuenta atrás de 18 segundos, etiqueta Ejercicio 1/4 y Serie 2">
+  <img src="spec/img2.png" width="300" alt="Fase de descanso: fondo morado, cuenta atrás de 10 segundos, etiqueta Descanso y Serie 2">
+</p>
 
 ## Cómo usarlo
 
