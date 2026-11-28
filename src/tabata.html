@@ -360,9 +360,131 @@
 		var remainingMs = PHASES[0].duration * 1000;
 		var phaseEndsAt = 0;
 		var rafId = 0;
+		var lastSecond = PHASES[0].duration;
 
 		function now(){
 			return Date.now();
+		}
+
+		// --- Sonido y vibración ---------------------------------------------
+
+		var audioCtx = null;
+		var HAPTIC_TAP = 20;
+		var HAPTIC = {
+			prep: [50, 40, 50, 40, 50],
+			exercise: [70, 50, 70],
+			rest: 140
+		};
+		var BELL_FREQ = 1046.5;
+		var REST_RATIO = .67;
+		var PIP_FREQ = 1568;
+		var BELL = [[1, 1], [2, .38], [2.76, .22]];
+
+		function audio(){
+			if (!audioCtx){
+				var Ctx = window.AudioContext || window.webkitAudioContext;
+
+				if (!Ctx)
+					return null;
+
+				try {
+					audioCtx = new Ctx();
+				} catch (e) {
+					return null;
+				}
+			}
+
+			if (audioCtx.state === 'suspended'){
+				var resumed = audioCtx.resume();
+
+				if (resumed && resumed.catch)
+					resumed.catch(function(){});
+			}
+
+			return audioCtx;
+		}
+
+		function haptic(pattern){
+			if (!navigator.vibrate)
+				return;
+
+			try {
+				navigator.vibrate(pattern);
+			} catch (e) {}
+		}
+
+		// Campana sintetizada: fundamental + parciales inarmónicos con caída exponencial.
+		function bell(freq, delay, amp){
+			var ctx = audio();
+			var total = 0;
+			var i;
+
+			if (!ctx)
+				return;
+
+			var t0 = ctx.currentTime + delay;
+			var out = ctx.createGain();
+
+			out.gain.value = amp;
+			out.connect(ctx.destination);
+
+			for (i = 0; i < BELL.length; i++)
+				total += BELL[i][1];
+
+			for (i = 0; i < BELL.length; i++){
+				var ratio = BELL[i][0];
+				var osc = ctx.createOscillator();
+				var env = ctx.createGain();
+
+				osc.type = 'sine';
+				osc.frequency.value = freq * ratio;
+				env.gain.setValueAtTime(0, t0);
+				env.gain.linearRampToValueAtTime(BELL[i][1] / total, t0 + .004);
+				env.gain.setTargetAtTime(.0001, t0 + .004, .22 / (1 + ratio * .5));
+
+				osc.connect(env);
+				env.connect(out);
+				osc.start(t0);
+				osc.stop(t0 + 1.4);
+			}
+		}
+
+		function playPip(){
+			var ctx = audio();
+
+			if (!ctx)
+				return;
+
+			var t0 = ctx.currentTime;
+			var osc = ctx.createOscillator();
+			var env = ctx.createGain();
+
+			osc.type = 'sine';
+			osc.frequency.value = PIP_FREQ;
+			env.gain.setValueAtTime(0, t0);
+			env.gain.linearRampToValueAtTime(.28, t0 + .004);
+			env.gain.setTargetAtTime(.0001, t0 + .004, .028);
+
+			osc.connect(env);
+			env.connect(ctx.destination);
+			osc.start(t0);
+			osc.stop(t0 + .25);
+		}
+
+		// Señal de la fase: la campana cambia según el tipo; withHaptic añade la vibración larga.
+		function announce(phase, withHaptic){
+			if (phase.type === 'exercise'){
+				bell(BELL_FREQ, 0, .34);
+			} else if (phase.type === 'rest'){
+				bell(BELL_FREQ * REST_RATIO, 0, .34);
+			} else {
+				bell(BELL_FREQ * .79, 0, .3);
+				bell(BELL_FREQ, .16, .3);
+				bell(BELL_FREQ * 1.26, .32, .3);
+			}
+
+			if (withHaptic)
+				haptic(HAPTIC[phase.type]);
 		}
 
 		function setText(el, value){
@@ -419,13 +541,31 @@
 				return;
 
 			var current = now();
+			var changed = false;
 
 			while (current >= phaseEndsAt){
 				enterPhase((phaseIndex + 1) % PHASES.length);
 				phaseEndsAt += PHASES[phaseIndex].duration * 1000;
+				changed = true;
 			}
 
 			remainingMs = Math.max(0, phaseEndsAt - current);
+
+			// Una sola señal por frame: al recuperar tiempo de segundo plano no suena una ráfaga.
+			if (changed){
+				announce(PHASES[phaseIndex], true);
+				lastSecond = Math.ceil(remainingMs / 1000);
+			}
+
+			var seconds = Math.ceil(remainingMs / 1000);
+
+			if (seconds < lastSecond){
+				lastSecond = seconds;
+
+				if (seconds >= 1 && seconds <= 3)
+					playPip();
+			}
+
 			render();
 			rafId = requestAnimationFrame(tick);
 		}
@@ -437,8 +577,10 @@
 			remainingMs = PHASES[0].duration * 1000;
 			phaseEndsAt = now() + remainingMs;
 			running = true;
+			lastSecond = PHASES[0].duration;
 			els.main.classList.remove('is-landing');
 			render();
+			announce(PHASES[0], true);
 			rafId = requestAnimationFrame(tick);
 		}
 
@@ -452,6 +594,7 @@
 		function resume(){
 			phaseEndsAt = now() + remainingMs;
 			running = true;
+			lastSecond = Math.ceil(remainingMs / 1000);
 			render();
 			rafId = requestAnimationFrame(tick);
 		}
@@ -471,6 +614,7 @@
 			if (running)
 				phaseEndsAt = now() + remainingMs;
 
+			lastSecond = PHASES[phaseIndex].duration;
 			render();
 		}
 
@@ -493,11 +637,20 @@
 			if (running)
 				phaseEndsAt = now() + remainingMs;
 
+			lastSecond = PHASES[phaseIndex].duration;
 			render();
+			announce(PHASES[phaseIndex], false);
+			haptic(HAPTIC_TAP);
 		}
 
-		els.toggle.addEventListener('click', toggle);
-		els.restart.addEventListener('click', restartPhase);
+		els.toggle.addEventListener('click', function(){
+			haptic(HAPTIC_TAP);
+			toggle();
+		});
+		els.restart.addEventListener('click', function(){
+			haptic(HAPTIC_TAP);
+			restartPhase();
+		});
 		els.startBtn.addEventListener('click', start);
 		els.navPrev.addEventListener('click', function(){ navigate(-1); });
 		els.navNext.addEventListener('click', function(){ navigate(1); });

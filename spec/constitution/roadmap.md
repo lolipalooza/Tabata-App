@@ -9,17 +9,18 @@ _Orden y estado de las features. Cada feature implementada apunta a su carpeta e
 3. **002 · Ajustes visuales de tipografía y controles** — cuenta atrás más grande (`35vw`), etiquetas a `12vw` con `line-height: .65`, texto `Serie`, números destacados en `span.num`, iconos más grandes, botones redondeados y subidos.
 4. **003 · La serie empieza en 0 hasta el primer ejercicio** — `Serie: 0` durante la preparación inicial, `Serie: 1` al entrar en el ejercicio 1/4; `started` separa "iniciar" de "continuar".
 5. **004 · Pantalla de inicio y navegación entre fases** — portada con un único botón `Iniciar tabata`, bordes de 3 px y flechas `<`/`>` junto a la etiqueta para retroceder/adelantar fases reiniciando el contador y ajustando la serie.
+6. **005 · Avisos sonoros y vibración** — señales sintetizadas con Web Audio API (pips 3-2-1, campana aguda en ejercicio, campana grave en descanso, triple ascendente en preparación) y vibración en los cambios de fase y en cada pulsación de botón.
 
 ## Siguiente 🔜
 
-_Sin feature definida. Próximo paso: elegir la siguiente expansión y escribir su `spec.md`._
+_Sin feature definida. Próximo paso: elegir la siguiente expansión del backlog y escribir su `spec.md`._
 
 ## Backlog / ideas 💡
 
 _Sin comprometer ni ordenar del todo. Todas deben respetar `mission.md` y `tech-stack.md`._
 
 - **Duraciones configurables** — preparación, trabajo, descanso y número de ejercicios/series.
-- **Avisos sonoros y vibración** — señal en cada cambio de fase y cuenta atrás 3-2-1.
+- **Cuenta atrás hablada o sonidos alternativos** — voces ("descansa", "últimos 3 segundos") y perfiles de sonido elegibles, siempre sintetizados o incrustados (nada de red).
 - **Presets y persistencia** — guardar configuraciones en `localStorage`, degradando si no está disponible.
 - **Mantener pantalla encendida** — Wake Lock API con fallback.
 - **Historial simple** — sesiones completadas (fecha, series, duración).

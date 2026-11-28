@@ -37,12 +37,25 @@ Estado global en `src/tabata.html`:
 - `remainingMs` — milisegundos restantes de la fase actual.
 - `phaseEndsAt` — marca de tiempo absoluta (epoch ms) en la que termina la fase.
 - `rafId` — id del `requestAnimationFrame` en curso.
+- `lastSecond` — último segundo pintado de la fase; sirve para lanzar los pips 3-2-1 una sola vez por segundo.
+- `audioCtx` — `AudioContext` perezoso (se crea en el primer gesto); `null` si el navegador no lo soporta.
 
 Bucle: 10 s preparación → 4 × (20 s ejercicio + 10 s descanso) → preparación de la siguiente ronda. Las duraciones y etiquetas viven en `PHASES`; cualquier cambio debe reflejarse también en `AGENTS.md`.
 
 Portada: `#main` arranca con la clase `is-landing`, que oculta `.timer` y `.controls` y muestra solo el botón `Iniciar tabata`. `start()` quita la clase y arranca la preparación; no hay vuelta a la portada sin recargar.
 
 Navegación: las flechas `<` y `>` de `.activity` llaman a `navigate(-1)` / `navigate(1)`. La función recorre el ciclo de 8 fases con módulo, deja `remainingMs` en la duración completa de la fase destino y, si el reloj corre, reajusta `phaseEndsAt`. La serie sube al avanzar a la fase 1 (nueva ronda) y baja al retroceder desde ella; el resto de saltos no la modifican.
+
+Sonido y vibración: todo se sintetiza en el navegador con Web Audio API (`OscillatorNode` + `GainNode`), sin ficheros ni red.
+
+- `audio()` — crea el `AudioContext` (`window.AudioContext || window.webkitAudioContext`) de forma perezosa, reanuda si está suspendido y devuelve `null` si no existe. Se invoca siempre dentro de un gesto o con el contexto ya desbloqueado.
+- `bell(freq, delay, amp)` — campana de tres parciales seno (`freq * [1, 2, 2.76]`, amplitudes `[1, .38, .22]` normalizadas) con ataque de 4 ms y caída exponencial; `amp` es el pico.
+- `playPip()` — seno a 1568 Hz, ~100 ms, para la cuenta atrás.
+- `announce(phase, withHaptic)` — señal de la fase: `exercise` → campana 1046,5 Hz; `rest` → campana 701 Hz (−33 %); `prep` → triple 827 / 1046 / 1319 Hz con 160 ms entre golpes. Con `withHaptic` añade el patrón de vibración.
+- `haptic(pattern)` — `navigator.vibrate` con comprobación previa; no-op en iOS.
+- Patrones: `prep [50,40,50,40,50]`, `exercise [70,50,70]`, `rest 140`, `HAPTIC_TAP 20` para cualquier botón.
+
+Disparo: `tick()` anuncia la fase nueva una sola vez por frame (así una vuelta de segundo plano no genera ráfaga) y lanza un pip cuando el segundo pintado baja a `3`, `2` o `1`. `start()` anuncia la preparación dentro del gesto que desbloquea el audio; `navigate()` anuncia la fase destino y añade el tick de botón.
 
 Invariantes:
 
@@ -53,6 +66,10 @@ Invariantes:
 - Reiniciar la fase devuelve `remainingMs` a la duración completa de la fase actual sin cambiar `phaseIndex`, `series`, `started` ni `running`; si corre, reajusta `phaseEndsAt`. No existe reinicio completo del entrenamiento sin recargar la página.
 - Navegar respeta `running`: si corría sigue corriendo con el contador destino lleno; si estaba en pausa sigue en pausa. En la preparación inicial (`phaseIndex === 0 && series === 0`) no hay retroceso.
 - La flecha `<` está oculta y deshabilitada solo en la preparación inicial; `>` está siempre disponible dentro del ciclo.
+- Las señales suenan en **cada entrada** en fase, venga del reloj o de las flechas; nunca al pausar, reiniciar ni reanudar (solo el tick de 20 ms de los botones).
+- Los pips 3-2-1 solo suenan con el reloj corriendo y como mucho una vez por segundo pintado; pausar y continuar no los repite.
+- El volumen de la app es fijo (no hay control ni mute); el usuario lo regula con el sistema.
+- El audio nunca se pide a la red: no hay ficheros, base64 ni `fetch()`. Si un navegador no soporta Web Audio o `navigator.vibrate`, la app sigue funcionando sin errores.
 
 ## Convenciones
 

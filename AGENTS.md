@@ -8,7 +8,7 @@ El bucle de entrenamiento es: preparación de 10 s → 20 s ejercicio 1/4 → 10
 - Lenguaje: HTML + CSS + JavaScript vanilla (sin TypeScript)
 - Framework / runtime: ninguno — no hay build, ni dependencias, ni framework, ni red
 - Base de datos: no aplica — el estado vive en variables globales en memoria (no hay persistencia)
-- Tests: no hay suite; la validación es manual, abriendo la app en el navegador y comprobando un ciclo completo, pausa/continuar, reiniciar la fase actual y el contador de series
+- Tests: no hay suite; la validación es manual, abriendo la app en el navegador y comprobando un ciclo completo, pausa/continuar, reiniciar la fase actual, el contador de series y que suenan las señales y vibra el móvil
 
 ## Comandos
 - Abrir `src/tabata.html` en el navegador (doble clic o `file:///.../src/tabata.html`) — es la forma real de uso
@@ -19,7 +19,7 @@ El bucle de entrenamiento es: preparación de 10 s → 20 s ejercicio 1/4 → 10
 - `src/tabata.html` — la app completa: markup, estilos en `<style>` y lógica en `<script>` inline
 - `AGENTS.md` — este archivo: guía operativa del proyecto
 - `MEMORY.md` — memoria del proyecto entre sesiones (estado, decisiones, aprendizajes, próximos pasos)
-- `spec/` — documentación SDD: `constitution/` (misión, tech-stack, roadmap) y `features/001-ui-mobile-y-motor-tiempo/`, `features/002-ajustes-visuales-tipografia/`, `features/003-serie-inicia-en-0/`, `features/004-inicio-y-navegacion-de-fases/`
+- `spec/` — documentación SDD: `constitution/` (misión, tech-stack, roadmap) y `features/001-ui-mobile-y-motor-tiempo/`, `features/002-ajustes-visuales-tipografia/`, `features/003-serie-inicia-en-0/`, `features/004-inicio-y-navegacion-de-fases/`, `features/005-sonidos-y-vibracion/`
 - `spec_template/` — plantilla genérica de SDD usada como referencia; no se edita
 - `prompt.md` — brief original del proyecto (contexto y objetivos)
 
@@ -42,16 +42,16 @@ La lógica es un motor de fases con estas variables:
 
 Tabla de fases:
 
-| `phaseIndex` | Fase | Duración | Texto en `.activity` | Fondo |
-|---|---|---|---|---|
-| 0 | Preparación | 10 s | "Preparaos!" | morado |
-| 1 | Ejercicio 1/4 | 20 s | "Ejercicio 1/4" | rojo (`is-exercise`) |
-| 2 | Descanso | 10 s | "Descanso" | morado |
-| 3 | Ejercicio 2/4 | 20 s | "Ejercicio 2/4" | rojo |
-| 4 | Descanso | 10 s | "Descanso" | morado |
-| 5 | Ejercicio 3/4 | 20 s | "Ejercicio 3/4" | rojo |
-| 6 | Descanso | 10 s | "Descanso" | morado |
-| 7 | Ejercicio 4/4 | 20 s | "Ejercicio 4/4" | rojo |
+| `phaseIndex` | Fase | Duración | Texto en `.activity` | Fondo | Señal |
+|---|---|---|---|---|---|
+| 0 | Preparación | 10 s | "Preparaos!" | morado | triple ascendente |
+| 1 | Ejercicio 1/4 | 20 s | "Ejercicio 1/4" | rojo (`is-exercise`) | campana aguda |
+| 2 | Descanso | 10 s | "Descanso" | morado | campana grave |
+| 3 | Ejercicio 2/4 | 20 s | "Ejercicio 2/4" | rojo | campana aguda |
+| 4 | Descanso | 10 s | "Descanso" | morado | campana grave |
+| 5 | Ejercicio 3/4 | 20 s | "Ejercicio 3/4" | rojo | campana aguda |
+| 6 | Descanso | 10 s | "Descanso" | morado | campana grave |
+| 7 | Ejercicio 4/4 | 20 s | "Ejercicio 4/4" | rojo | campana aguda |
 
 Al terminar la fase 7 vuelve a la fase 0 (preparación) y el bucle se repite.
 
@@ -67,6 +67,17 @@ Al terminar la fase 7 vuelve a la fase 0 (preparación) y el bucle se repite.
 
 **Navegar:** `navigate(delta)` calcula la fase destino con módulo sobre las 8 fases, deja `remainingMs` en la duración completa de la fase destino y, si corre, reajusta `phaseEndsAt = now() + remainingMs`. La serie sube al avanzar a la fase 1 y baja al retroceder desde la fase 1; el resto de saltos la mantienen. En la preparación inicial (`phaseIndex === 0 && series === 0`) la flecha `<` está oculta y deshabilitada; `>` sigue disponible. Navegar en pausa mantiene la pausa con el contador lleno; navegar corriendo sigue corriendo.
 
+**Sonido y vibración:** todo se sintetiza en el navegador con Web Audio API (`OscillatorNode` + `GainNode`); no hay ficheros ni red.
+
+- `audio()` — crea el `AudioContext` (`window.AudioContext || window.webkitAudioContext`) de forma perezosa, lo reanuda si está suspendido y devuelve `null` si no existe. El primer gesto útil es el botón "Iniciar tabata", que desbloquea el audio en iOS.
+- `bell(freq, delay, amp)` — campana de tres senos en `freq * [1, 2, 2.76]` con amplitudes relativas `[1, .38, .22]`, ataque de 4 ms y caída exponencial; `amp` es el pico real.
+- `playPip()` — seno a 1568 Hz de ~100 ms para la cuenta atrás.
+- `announce(phase, withHaptic)` — señal de la fase: ejercicio → campana 1046,5 Hz; descanso → campana 701 Hz (un 33 % más grave); preparación → triple 827 / 1046 / 1319 Hz con 160 ms entre golpes. Con `withHaptic` añade el patrón de vibración de la fase.
+- `haptic(pattern)` — `navigator.vibrate` con comprobación previa; no-op donde no existe (iOS).
+- Patrones: preparación `[50,40,50,40,50]`, ejercicio `[70,50,70]`, descanso `140`, botones (`HAPTIC_TAP`) `20`.
+
+Disparo: `tick()` anuncia la fase nueva **una sola vez por frame** (así una vuelta de segundo plano no genera ráfaga) y lanza un pip cuando el segundo pintado baja a `3`, `2` o `1` (`lastSecond` evita repetirlo). `start()` anuncia la preparación dentro del gesto; `navigate()` anuncia la fase destino y añade el tick de botón. `pause()`, `resume()` y `restartPhase()` no emiten campana: solo el tick de 20 ms de los botones.
+
 ## Comportamientos actuales que conviene conocer
 
 - Antes de iniciar: solo el botón cuadrado "Iniciar tabata" centrado; no se ve el cronómetro, ni la serie, ni los controles.
@@ -76,14 +87,19 @@ Al terminar la fase 7 vuelve a la fase 0 (preparación) y el bucle se repite.
 - La serie solo incrementa al entrar en el ejercicio 1/4 de una ronda nueva; durante el descanso y la preparación previa sigue mostrando la serie anterior.
 - Si se pausa durante la preparación inicial, el botón muestra "Continuar" y la serie sigue en `0`; continuar no reinicia la cuenta atrás.
 - El botón de reiniciar fase deja la cuenta atrás en la duración completa de la fase actual sin cambiar de fase ni de serie; respeta si el cronómetro estaba corriendo o en pausa.
-- No hay avisos sonoros, vibración ni persistencia.
+- Sonido: triple ascendente al entrar en Preparaos! (también al pulsar "Iniciar tabata"), campana aguda en los cuatro ejercicios, campana grave en los tres descansos y un pip corto en los segundos `3`, `2` y `1` de **cualquier** fase.
+- Vibración: dos pulsos al empezar el ejercicio, uno largo al empezar el descanso, tres cortos al entrar en preparación y un tick de 20 ms en pausa/continuar, reiniciar y flechas.
+- No hay sonido ni vibración en la pausa (salvo el tick del botón), ni con la app en segundo plano o la pantalla apagada.
+- No hay persistencia.
 - Si el navegador está en segundo plano mucho tiempo, al volver pueden haberse "saltado" fases (el reloj recupera el tiempo real); no hay aviso de ello.
 
 ## Deuda técnica conocida (relevante antes de expandir)
 
 - Sin persistencia: ajustes/estado se pierden al recargar.
 - Sin reinicio completo del entrenamiento: para volver a `Serie: 0` hay que recargar la página; el botón de reinicio solo afecta a la fase actual y la portada no se recupera sin recargar.
-- Sin avisos sonoros/vibración: si la pantalla se apaga, no hay señal de cambio de fase.
+- Sonido no garantizado en iPhone: Web Audio respeta el interruptor de silencio, así que con el móvil en silencio no suena nada; `navigator.vibrate` no existe en iOS, así que allí no hay vibración.
+- Sin avisos con la app en segundo plano o la pantalla apagada: `requestAnimationFrame` se detiene y no se añade `setInterval` para no romper el motor de tiempo.
+- Amplitud de sonido fija (sin control de volumen ni mute): se ajusta editando `BELL`/`amp` en el código y el usuario regula con el sistema.
 - Duraciones y número de ejercicios fijos en `PHASES`; no configurables.
 - Sin Wake Lock ni control de pantalla encendida.
 - `Date.now()` puede saltar si cambia el reloj del sistema; es el precio de recuperar el tiempo real tras suspensión.
@@ -97,6 +113,8 @@ Al terminar la fase 7 vuelve a la fase 0 (preparación) y el bucle se repite.
 - Mantén la semántica de serie: 1-based, `0` durante la preparación inicial, pasa a `1` al empezar el primer ejercicio 1/4 y solo incrementa al empezar el ejercicio 1/4 de una nueva ronda.
 - No vuelvas a basar el reloj en ticks de `setInterval`; usa `Date.now()` y deriva el tiempo restante.
 - Al tocar la lógica del tiempo o de las fases, actualiza la tabla de la sección Arquitectura y prueba el ciclo completo (4 ejercicios + descansos + incremento de serie), pausa/continuar, reiniciar la fase actual y las flechas de navegación en ambos sentidos.
+- El sonido se sintetiza con Web Audio API: nada de ficheros de audio, base64 ni `Audio` con URL. Toda llamada a `navigator.vibrate` va detrás de `haptic()`, que comprueba soporte.
+- Ajusta el timbre en `BELL`, `BELL_FREQ`, `REST_RATIO` y `PIP_FREQ`, no repartas números mágicos por la lógica.
 
 ## Estilo visual
 - Fondo morado `#9a42b1` en reposo/descanso/preparación; clase `is-exercise` en `<body>` lo cambia a rojo `#d4186f` durante el ejercicio, con transición de 500 ms.
@@ -118,12 +136,15 @@ Al terminar la fase 7 vuelve a la fase 0 (preparación) y el bucle se repite.
 - No conviertas el botón de reiniciar en un reinicio del entrenamiento completo: solo reinicia el contador de la fase actual y no cambia fase ni serie.
 - No muestres el cronómetro, la serie ni los controles en la portada: antes de iniciar solo existe el botón "Iniciar tabata".
 - No cambies la semántica de las flechas: `<`/`>` mueven una fase del ciclo y reinician su contador; no saltan rondas completas ni alteran duraciones.
+- No añadas ficheros de audio, sonidos descargados, CDN de audio ni `<audio>`: el sonido es síntesis con Web Audio API, dentro del mismo HTML.
+- No añadas control de volumen ni botón de silencio sin pedirlo: el volumen es fijo y lo regula el sistema.
+- No dispares sonidos o vibraciones desde `setInterval` ni desde el reloj de pared: van enganchados a `tick()` y a los eventos de `click`.
 - No inventes funcionalidades ni supuestos sobre el uso; si no está claro, pregunta.
 
 ## Flujo de trabajo
 - Trabajamos con **Spec Driven Development**: la spec va antes que el código. Para una feature nueva, primero `spec.md` → `plan.md` → `tasks.md` en `spec/features/NNN-nombre/`, y solo entonces se implementa (ver "Documentación").
 - Una tarea a la vez. Antes de un cambio no trivial (nuevas fases, persistencia, motor) propón un plan breve y espera mi OK.
-- Al terminar, dime qué cambiaste y cómo probarlo: abrir `src/tabata.html`, iniciar, comprobar preparación/ejercicio/descanso, pausar/continuar, reiniciar la fase actual y ver el incremento de serie; revisar 390×844 y 360×640.
+- Al terminar, dime qué cambiaste y cómo probarlo: abrir `src/tabata.html`, iniciar, comprobar preparación/ejercicio/descanso, pausar/continuar, reiniciar la fase actual, ver el incremento de serie y escuchar/sentir las señales (pips, campanas y vibración); revisar 390×844 y 360×640.
 - Si no estás seguro al 80%, pregunta antes de implementar.
 
 ## Documentación
@@ -133,7 +154,7 @@ La documentación para hacer **Spec Driven Development (SDD)** vive en `spec/`. 
   - `mission.md` — qué construimos, para quién y qué no es.
   - `tech-stack.md` — tecnologías, modelo de estado, convenciones, estilo visual y límites duros.
   - `roadmap.md` — features hechas, siguiente y backlog de ideas.
-- `spec/features/NNN-nombre/` — una carpeta por feature; ahora existen `001-ui-mobile-y-motor-tiempo/`, `002-ajustes-visuales-tipografia/`, `003-serie-inicia-en-0/` y `004-inicio-y-navegacion-de-fases/`, con `spec.md` (qué hace + criterios de aceptación), `plan.md` (cómo se implementa) y `tasks.md` (checklist).
+- `spec/features/NNN-nombre/` — una carpeta por feature; ahora existen `001-ui-mobile-y-motor-tiempo/`, `002-ajustes-visuales-tipografia/`, `003-serie-inicia-en-0/`, `004-inicio-y-navegacion-de-fases/` y `005-sonidos-y-vibracion/`, con `spec.md` (qué hace + criterios de aceptación), `plan.md` (cómo se implementa) y `tasks.md` (checklist).
 
 Cómo usarla:
 1. **Antes de implementar**, lee `spec/constitution/` y la `spec.md` de la feature afectada para no contradecirlas.
@@ -144,7 +165,7 @@ Cómo usarla:
 ## Backlog de ideas (no comprometido)
 Ideas para expandir funcionalidades, aún sin decidir ni priorizar:
 - Duraciones configurables (preparación, trabajo, descanso, número de ejercicios y series).
-- Avisos por sonido y/o vibración en cada cambio de fase y cuenta atrás de 3-2-1.
+- Cuenta atrás hablada o perfiles de sonido alternativos (voces, campanas más suaves), siempre sintetizados en el navegador.
 - Presets guardados y persistencia en `localStorage`.
 - Mantener la pantalla encendida durante el entrenamiento (Wake Lock API) con fallback.
 - Historial simple de entrenamientos.
